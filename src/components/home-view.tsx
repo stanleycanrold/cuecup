@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Icon } from "@/components/icons";
-import { ClipButton, DealTile, PopularTile } from "@/components/product-bits";
-import { CATS, discount, kes, PRODUCTS, searchHref } from "@/lib/catalog";
+import { PopularTile } from "@/components/product-bits";
+import { CATS, PRODUCTS, searchHref } from "@/lib/catalog";
 
 export function HomeView() {
   return (
     <>
+      {/*
       <div className="hero">
         <Link className="hmain" href="/product/0">
           <div className="ht">
@@ -116,10 +116,11 @@ export function HomeView() {
             ))}
         </div>
       </section>
-      <section>
+      */}
+      <section className="popsec">
         <div className="sh">
           <h2>Popular in Nairobi</h2>
-          <span className="hint">Point at a product to watch its video</span>
+          {/**<span className="hint">Point at a product to watch its video</span>**/}
         </div>
         <div className="grid pop">
           {PRODUCTS.slice(0, 6).map((product) => (
@@ -127,6 +128,7 @@ export function HomeView() {
           ))}
         </div>
       </section>
+      {/*
       <div className="cta">
         <div>
           <b>Got followers? Earn 10–15% on every sale you drive.</b>
@@ -136,6 +138,7 @@ export function HomeView() {
           Start earning
         </Link>
       </div>
+      */}
       <nav className="rail chips" style={{ paddingTop: 14 }}>
         {CATS.map((category) => (
           <Link key={category} className={`chip ${category === "All" ? "on" : ""}`} href={searchHref(category)}>

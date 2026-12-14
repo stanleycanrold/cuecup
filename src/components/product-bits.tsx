@@ -74,15 +74,7 @@ export function PopularTile({ product }: { product: Product }) {
           </span>
         ) : null}
         <span className="bdg">
-          {preview ? (
-            <>
-              <PlayMark /> Preview · tap to watch
-            </>
-          ) : (
-            <>
-              <PlayMark /> {videos} {videos > 1 ? "videos" : "video"}
-            </>
-          )}
+          <PlayMark /> {videos}
         </span>
         {lastWatched === product.id ? <span className="lw">Last watched</span> : null}
       </span>

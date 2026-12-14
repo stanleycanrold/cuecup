@@ -108,44 +108,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {item}
               </Link>
             ))}
-            <Link
-              className={`hot${pathname === "/search" && category === "Deals" ? " on" : ""}`}
-              href="/search?cat=Deals"
-            >
-              Deals today
-            </Link>
-            <span className="sp" />
-            <Link href="/help">Earn with CueCup</Link>
-            <Link href="/help">Sell on CueCup</Link>
           </div>
         </div>
       <div id="app">
-        {children}
-        <footer className="foot">
-          <div>
-            <Logo />
-            <p>Watch short creator videos, shop what you love and get it in 1–3 days across Nairobi.</p>
-          </div>
-          <div>
-            <h4>Shop</h4>
-            {CATS.slice(1).map((item) => (
-              <Link key={item} href={searchHref(item)}>
-                {item}
-              </Link>
-            ))}
-          </div>
-          <div>
-            <h4>Earn & sell</h4>
-            <Link href="/help">Start earning</Link>
-            <Link href="/help">Sell on CueCup</Link>
-          </div>
-          <div>
-            <h4>Support</h4>
-            <Link href="/help">Help me order</Link>
-            <Link href="/cart">Your cart</Link>
-            <span>M-Pesa or cash on delivery</span>
-          </div>
-        </footer>
+        <div key={pathname} className="view-in">
+          {children}
+        </div>
         {showTabs ? (
           <nav className="tab">
             <Link href="/" className={tab === "home" ? "on" : ""}>
@@ -175,6 +143,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </nav>
         ) : null}
       </div>
+      <footer className="foot">
+        <Link href="/">CueCup · Nairobi</Link>
+        <Link href="/help">Help & WhatsApp</Link>
+        <Link href="/help">Terms</Link>
+        <Link href="/help">Privacy</Link>
+      </footer>
       <Link id="fab" href="/help" hidden={!showFab}>
         <Icon name="chat" size={18} /> Help me order
       </Link>
@@ -217,16 +191,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {item}
               </MenuLink>
             ))}
-            <MenuLink href="/search?cat=Deals" current={category === "Deals"} extra="dl2" onClick={() => setMenuOpen(false)}>
-              Deals today
-            </MenuLink>
-            <h3>Earn & sell</h3>
-            <MenuLink href="/help" onClick={() => setMenuOpen(false)}>
-              Start earning
-            </MenuLink>
-            <MenuLink href="/help" onClick={() => setMenuOpen(false)}>
-              Sell on CueCup
-            </MenuLink>
             <h3>Your account</h3>
             <MenuLink href="/signin" current={pathname === "/signin"} icon="user" onClick={() => setMenuOpen(false)}>
               {user ? `Hi, ${user.name.split(" ")[0]}` : "Sign in"}
