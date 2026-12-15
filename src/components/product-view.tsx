@@ -23,6 +23,7 @@ export function ProductView({ product }: { product: Product }) {
   const [color, setColor] = useState(0);
   const [copied, setCopied] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [pinned, setPinned] = useState(false);
   const [video, setVideo] = useState(0);
   const media = [
     { src: product.img, video: false, handle: "", id: "" },
@@ -45,6 +46,7 @@ export function ProductView({ product }: { product: Product }) {
         setMediaIndex(index);
         if (index === 0) {
           setPlaying(false);
+          setPinned(false);
         } else {
           setVideo(index - 1);
           setPlaying(true);
@@ -61,14 +63,14 @@ export function ProductView({ product }: { product: Product }) {
         }
         return;
       }
-      if (playing) setPlaying(false);
+      if (playing && !pinned) setPlaying(false);
     }
     document.addEventListener("mouseover", onOver);
     return () => {
       document.removeEventListener("mouseover", onOver);
       window.clearTimeout(timer);
     };
-  }, [mediaIndex, playing, product.vids.length]);
+  }, [mediaIndex, pinned, playing, product.vids.length]);
 
   const creator = CREATORS[product.vids[video] ?? product.vids[0]];
   const also = PRODUCTS.filter((item) => item.id !== product.id && item.vids.includes(product.vids[video]));
@@ -92,9 +94,9 @@ export function ProductView({ product }: { product: Product }) {
                 <span className="vo">
                   <i />
                 </span>
-                <span className="vl">
+                <button type="button" className="vl" onClick={() => { setPlaying(true); setPinned(true); }}>
                   <PlayMark /> @{current.handle} · creator video · from {product.ts[video] || "0:00"}
-                </span>
+                </button>
               </>
             ) : (
               <span className="vcnt">
@@ -104,6 +106,9 @@ export function ProductView({ product }: { product: Product }) {
             {playing ? (
               <div className="gmv">
                 <img src={creator.img} alt={`Video by ${creator.h} showing ${product.name}`} />
+                <button type="button" className="gmx" aria-label="Close video" onClick={() => { setPlaying(false); setPinned(false); }}>
+                  ✕
+                </button>
                 <div className="gmb">
                   {product.vids.map((_, index) => (
                     <span key={index}>
@@ -172,10 +177,13 @@ export function ProductView({ product }: { product: Product }) {
                 aria-label={item.video ? `Creator video by ${item.handle}` : "Product photo"}
                 onClick={() => {
                   setMediaIndex(index);
-                  if (index === 0) setPlaying(false);
-                  else {
-                    setVideo(index - 1);
+                  if (index === 0) {
                     setPlaying(false);
+                    setPinned(false);
+                  } else {
+                    setVideo(index - 1);
+                    setPlaying(true);
+                    setPinned(true);
                   }
                 }}
               >

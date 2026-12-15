@@ -614,3 +614,13 @@ body:has(.authpg),#app:has(.authpg){background:#f3f3f3}
 .ordpg{grid-template-columns:240px minmax(0,1fr);align-items:start}
 .ordside{position:sticky;top:88px}
 }
+
+/* Product page: the creator video pops out as a phone-sized TikTok window */
+.pdpg .gcard,.pdpg .gal .gm{overflow:visible}
+.pdpg .gal{position:relative;z-index:3}
+@keyframes phonePop{from{opacity:0;transform:translateX(-50%) scale(.94)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+.pdpg .gmv{display:block;position:absolute;inset:auto;top:0;left:50%;z-index:6;width:auto;height:min(680px,calc(100vh - 140px));aspect-ratio:9/16;max-width:min(390px,88vw);transform:translateX(-50%);border-radius:28px;box-shadow:0 28px 70px rgba(17,18,16,.45);animation:phonePop .32s ease-in-out}
+.pdpg .vl{border:0;cursor:pointer;font:inherit}
+.pdpg .gmv .hvs{right:56px}
+.pdpg .gmx{position:absolute;top:18px;right:12px;z-index:3;width:36px;height:36px;border:0;border-radius:50%;background:rgba(17,18,16,.72);color:#fff;font-size:16px}
+@media(prefers-reduced-motion:reduce){.pdpg .gmv{animation:none}}
