@@ -1,5 +1,6 @@
 "use client";
 
+import { usePreviewAllowed } from "@/lib/preferences";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PlayMark } from "@/components/icons";
@@ -28,7 +29,8 @@ export function DealTile({ product }: { product: Product }) {
 export function PopularTile({ product }: { product: Product }) {
   const { lastWatched, openPeek } = useStore();
   const router = useRouter();
-  const preview = product.id === 0;
+  const allowPreview = usePreviewAllowed();
+  const preview = product.id === 0 && allowPreview;
   const videos = product.vids.length;
 
   function onClick() {

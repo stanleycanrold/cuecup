@@ -1,7 +1,9 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { kes, PRODUCTS } from "@/lib/catalog";
+import { Icon } from "@/components/icons";
+import { arrivalWindow, kes, PRODUCTS } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 export function Steps({ step }: { step: number }) {
@@ -19,13 +21,31 @@ export function Steps({ step }: { step: number }) {
   );
 }
 
+function CartHeader({ count }: { count: number }) {
+  return (
+    <div className="cart-header">
+      <Link href="/" aria-label="Back to shopping">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M13 3 6 10l7 7" stroke="currentColor" strokeWidth="2" />
+        </svg>
+      </Link>
+      <h1>Your cart ({count})</h1>
+      <Link href="/help">Need help?</Link>
+    </div>
+  );
+}
+
+const subscribeHydration = () => () => {};
+
 export function CartView() {
-  const { ready, cart, count, subtotal, fee, total, setQuantity, removeFromCart } = useStore();
+  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  const { ready, cart, count, lastWatched, subtotal, fee, total, setQuantity, removeFromCart } = useStore();
   const ids = Object.keys(cart);
 
-  if (!ready) {
+  if (!hydrated || !ready) {
     return (
-      <div className="page">
+      <div className="page cartpg">
+        <CartHeader count={0} />
         <h1>Your cart</h1>
         <div className="empty">Loading your cart…</div>
       </div>
@@ -34,7 +54,8 @@ export function CartView() {
 
   if (!ids.length) {
     return (
-      <div className="page">
+      <div className="page cartpg">
+        <CartHeader count={count} />
         <h1>Your cart</h1>
         <div className="empty">
           Your cart is empty.
@@ -50,6 +71,14 @@ export function CartView() {
 
   return (
     <div className="page cartpg">
+      <CartHeader count={count} />
+      <div className="cart-delivery">
+        <Icon name="truck" size={16} />
+        <span>
+          {fee ? <>Delivery in Nairobi · {kes(fee)}</> : "You get free delivery in Nairobi"}
+          {" "}({arrivalWindow()})
+        </span>
+      </div>
       <div className="cartlay">
         <section className="cartbox">
           <h1>Your cart</h1>
@@ -59,16 +88,21 @@ export function CartView() {
             return (
               <div className="cline" key={id}>
                 <Link href={`/product/${id}`}>
-                  <img src={product.img} alt="" />
+                  <img src={product.img} alt={product.name} />
                 </Link>
                 <div className="mid">
                   <div className="nm">{product.name}</div>
-                  <div className="sub">{colour ? `Colour: ${colour}` : product.shop || (product.colors?.[0] ? `Colour: ${product.colors[0][0]}` : "CueCup")}</div>
+                  <div className="sub desktop-detail">{colour ? `Colour: ${colour}` : product.shop || (product.colors?.[0] ? `Colour: ${product.colors[0][0]}` : "CueCup")}</div>
+                  <div className="sub mobile-detail">
+                    {colour ? <>{colour} · sold by </> : "Sold by "}{product.shop || "CueCup"}
+                  </div>
+                  <b className="mobile-detail item-price">{kes(product.price * cart[id])}</b>
                   <div className="qtyline">
                     <div className="stepper">
                       <button
                         type="button"
-                        aria-label="Less"
+                        disabled={cart[id] <= 1}
+                        aria-label={"Decrease quantity of " + product.name}
                         onClick={() => setQuantity(Number(id), cart[id] - 1)}
                       >
                         −
@@ -76,7 +110,8 @@ export function CartView() {
                       <b>{cart[id]}</b>
                       <button
                         type="button"
-                        aria-label="More"
+                        disabled={cart[id] >= 5}
+                        aria-label={"Increase quantity of " + product.name}
                         onClick={() => setQuantity(Number(id), cart[id] + 1)}
                       >
                         +
@@ -86,6 +121,9 @@ export function CartView() {
                       Remove
                     </button>
                   </div>
+                  {lastWatched === product.id && (
+                    <span className="mobile-detail recommended">Recommended by @{product.by}</span>
+                  )}
                 </div>
                 <b className="pr">{kes(product.price * cart[id])}</b>
               </div>
@@ -94,20 +132,27 @@ export function CartView() {
         </section>
         <aside className="cartsum">
           <div className="line">
-            <span className="icount">Items <i>(</i> {count} <i>)</i></span>
+            <span className="icount">Items <i>(</i>{count}<i>)</i></span>
             <b>{kes(subtotal)}</b>
           </div>
           <div className="line">
             <span>Delivery</span>
-            <b>{kes(fee)}</b>
+            <b className={fee ? undefined : "free"}>{fee ? kes(fee) : "FREE"}</b>
           </div>
           <div className="line total">
             <span>Total</span>
             <b>{kes(total)}</b>
           </div>
-          <Link className="btn" href="/checkout">
-            Proceed to checkout
-          </Link>
+          <div className="cart-protection">
+            <Icon name="shield" size={14} />
+            CueCup holds your payment until you confirm delivery.
+          </div>
+          <div className="cart-action">
+            <Link className="btn" href="/checkout">
+              <span className="desktop-detail">Proceed to checkout</span>
+              <span className="mobile-detail">Checkout · {kes(total)}</span>
+            </Link>
+          </div>
         </aside>
       </div>
     </div>

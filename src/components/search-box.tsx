@@ -64,6 +64,7 @@ export function SearchBox({ variant }: { variant: "header" | "page" }) {
   return (
     <>
       <label className="search">
+        {variant === "header" && !onSearchPage && <span className="home-search-icon"><Icon name="search" size={18} /></span>}
         {variant === "page" || onSearchPage ? (
           <span>
             <Icon name="search" size={18} />

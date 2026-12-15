@@ -1,5 +1,7 @@
 "use client";
 
+import { MobileReceipt } from "@/components/mobile-orders";
+import { useMobileLayout } from "@/lib/use-mobile-layout";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icons";
@@ -8,9 +10,10 @@ import { arrivalWindow, kes, PRODUCTS } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 export function PlacedView() {
+  const mobile = useMobileLayout();
   const { ready, order, markPaid } = useStore();
 
-  if (!ready) {
+  if (mobile === null || !ready) {
     return (
       <div className="page">
         <div className="empty">Loading your order…</div>
@@ -29,6 +32,8 @@ export function PlacedView() {
       </div>
     );
   }
+
+  if (mobile) return <MobileReceipt order={order} />;
 
   const mpesa = order.pay === "M-Pesa";
   const paid = mpesa && order.paid;

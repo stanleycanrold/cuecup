@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { MobileOrders } from "@/components/mobile-orders";
+import { useMobileLayout } from "@/lib/use-mobile-layout";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { kes, PRODUCTS } from "@/lib/catalog";
@@ -133,10 +135,13 @@ function OrderCard({ order, got, onReceived }: { order: Past; got?: boolean; onR
 }
 
 export function OrdersView() {
+  const mobile = useMobileLayout();
   const { user, signOut } = useStore();
   const router = useRouter();
   const [tab, setTab] = useState<"orders" | "earnings">("orders");
   const [received, setReceived] = useState<string[]>([]);
+  if (mobile === null) return null;
+  if (mobile) return <MobileOrders />;
   const name = user?.name?.trim() || "Guest";
   const phone = user?.phone || "";
 

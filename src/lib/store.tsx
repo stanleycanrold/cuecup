@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { deliveryFee, orderTime, PRODUCTS } from "@/lib/catalog";
+import { arrivalWindow, deliveryFee, orderTime, PRODUCTS } from "@/lib/catalog";
 import { parsePersist, readPersist, subscribePersist, writePersist } from "@/lib/persist";
 
 export type Cart = Record<string, number>;
@@ -37,6 +37,7 @@ export type Order = {
   addr: string;
   phone: string;
   time: string;
+  arrival?: string;
 };
 
 type Toast = { message: string; cartLink: boolean } | null;
@@ -155,6 +156,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     writePersist("cc-user", null);
+    setDraftState(EMPTY_DRAFT);
   }, []);
 
   const count = useMemo(() => Object.values(cart).reduce((sum, qty) => sum + qty, 0), [cart]);
@@ -182,6 +184,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addr: details.addr,
       phone,
       time: orderTime(),
+      arrival: arrivalWindow(),
     };
     writePersist("cc-order", JSON.stringify(next));
     persistCart({});

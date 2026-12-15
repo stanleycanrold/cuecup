@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/icons";
+import { useRouter } from "next/navigation";
+import { useMobileLayout } from "@/lib/use-mobile-layout";
 import Link from "next/link";
 import { arrivalWindow, kes, PRODUCTS } from "@/lib/catalog";
 import { useStore, type Order } from "@/lib/store";
@@ -25,14 +28,25 @@ function lineTitle(id: number) {
 }
 
 export function CheckoutView() {
+  const mobile = useMobileLayout();
+  if (mobile === null) return <div className="empty">Loading checkout…</div>;
+  return <CheckoutForm mobile={mobile} />;
+}
+
+function CheckoutForm({ mobile }: { mobile: boolean }) {
   const store = useStore();
+  const router = useRouter();
   const [phoneDigits, setPhoneDigits] = useState(() => nationalDigits(store.user?.phone || store.draft.phone || ""));
   const [code, setCode] = useState("");
   const [phase, setPhase] = useState<"phone" | "code" | "verified">("phone");
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [name, setName] = useState(store.user?.name || store.draft.name || "");
-  const [area, setArea] = useState("");
-  const [street, setStreet] = useState(store.draft.addr || "");
+  const split = store.draft.addr.lastIndexOf(", ");
+  const [area, setArea] = useState(split < 0 ? "" : store.draft.addr.slice(split + 2));
+  const [street, setStreet] = useState(split < 0 ? store.draft.addr : store.draft.addr.slice(0, split));
+  const [editing, setEditing] = useState(split < 0 || !name.trim());
+  const [paymentPhone, setPaymentPhone] = useState<string | null>(store.draft.mp || null);
+  const [previous, setPrevious] = useState<typeof store.draft | null>(null);
   const [directions, setDirections] = useState(store.draft.note || "");
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<Order | null>(null);
@@ -97,10 +111,37 @@ export function CheckoutView() {
     setPhase("verified");
   }
 
+  function saveAddress() {
+    if (!name.trim() || !area.trim() || !street.trim()) {
+      setError("Add your name, area and street.");
+      return;
+    }
+    setError("");
+    store.setDraft({ name: name.trim(), phone: shownPhone, addr: street.trim() + ", " + area.trim(), note: directions.trim() });
+    setEditing(false);
+    setPrevious(null);
+  }
+
+  function editAddress(fresh: boolean) {
+    setPrevious({ ...store.draft, name, addr: street + ", " + area, note: directions });
+    if (fresh) {
+      setArea("");
+      setStreet("");
+      setDirections("");
+    }
+    setError("");
+    setEditing(true);
+  }
+
   function place() {
     if (phase !== "verified" || receipt) return;
     if (!name.trim() || !area.trim() || !street.trim()) {
       setError("Add your name, area and street.");
+      return;
+    }
+    const paymentDigits = nationalDigits(mobile ? paymentPhone ?? shownPhone : shownPhone);
+    if (mpesa && !/^(?:254|0)?[17]\d{8}$/.test((mobile ? paymentPhone ?? shownPhone : shownPhone).replace(/[\s+-]/g, ""))) {
+      setError("Enter a Kenyan M-Pesa number.");
       return;
     }
     const details = {
@@ -109,176 +150,221 @@ export function CheckoutView() {
       phone: shownPhone,
       addr: `${street.trim()}, ${area.trim()}`,
       note: directions.trim(),
-      mp: shownPhone,
+      mp: mpesa ? localLine(paymentDigits) : shownPhone,
     };
     store.setDraft(details);
     const next = store.placeOrder(details);
-    if (next) setReceipt(next);
+    if (next) {
+      setReceipt(next);
+      if (mobile) router.replace("/placed");
+    }
   }
 
+  const addressFields = (
+    <div className="dgrid">
+      <div>
+        <label htmlFor="ck-name">Full name</label>
+        <input className="f" id="ck-name" value={name} autoComplete="name" onChange={(event) => setName(event.target.value)} />
+      </div>
+      <div>
+        <label htmlFor="ck-area">Area / estate</label>
+        <input className="f" id="ck-area" value={area} placeholder="Kilimani" onChange={(event) => setArea(event.target.value)} />
+      </div>
+      <div>
+        <label htmlFor="ck-street">Street, building, house no.</label>
+        <input className="f" id="ck-street" value={street} onChange={(event) => setStreet(event.target.value)} />
+      </div>
+      <div>
+        <label htmlFor="ck-note">Directions for the rider</label>
+        <input className="f" id="ck-note" value={directions} onChange={(event) => setDirections(event.target.value)} />
+      </div>
+    </div>
+  );
+  const canPlace = phase === "verified" && !(mobile && editing);
+  const itemCount = lines.reduce((count, item) => count + item.qty, 0);
   return (
     <div className="page ckflow">
       <div className="ckmain">
         <section className="ckcard">
-          <h2>
-            <i className="ckno">1</i> Your phone number
-          </h2>
-          {phase === "verified" ? (
-            <p className="verified">
-              ✓ {shownPhone} verified{welcome ? ` · Welcome, ${welcome}` : ""}
-            </p>
-          ) : phase === "code" ? (
+          <h2><i className="ckno">1</i>{mobile ? "Deliver to" : "Your phone number"}</h2>
+          {(!mobile || phase !== "verified" || editing) && (
+            <div className="phone-entry">
+              {phase === "verified" ? (
+                <p className="verified">
+                  ✓ {shownPhone} verified{welcome ? ` · Welcome, ${welcome}` : ""}
+                </p>
+              ) : phase === "code" ? (
+                <>
+                  <p className="hint">Enter the 6-digit code sent to {shownPhone}</p>
+                  <div className="phoneact">
+                    <input
+                      className="f codein"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      aria-label="Verification code"
+                      value={code.split("").join(" ")}
+                      onChange={(event) => {
+                        setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+                        setError("");
+                      }}
+                    />
+                    <button type="button" className="sendcode" onClick={verify}>
+                      Verify
+                    </button>
+                    {secondsLeft > 0 ? (
+                      <span className="resend">Resend in 0:{secondsLeft.toString().padStart(2, "0")}</span>
+                    ) : (
+                      <button type="button" className="textlink" onClick={sendCode}>
+                        Resend code
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="ck-phone">Mobile number</label>
+                  <div className="phoneact">
+                    <input
+                      className="f"
+                      id="ck-phone"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      placeholder="0712 345 678"
+                      value={phoneDigits.length >= 9 ? shownPhone : phoneDigits}
+                      onChange={(event) => {
+                        setPhoneDigits(nationalDigits(event.target.value));
+                        setError("");
+                      }}
+                    />
+                    <button type="button" className="sendcode" onClick={sendCode}>
+                      Send code
+                    </button>
+                  </div>
+                </>
+              )}
+              {mobile && !receipt && phase !== "phone" && (
+                <button type="button" className="textlink" onClick={() => {
+                  setPhase("phone");
+                  setCode("");
+                  setError("");
+                }}>Change number</button>
+              )}
+            </div>
+          )}
+          {mobile && !editing && (
             <>
-              <p className="hint">Enter the 6-digit code sent to {shownPhone}</p>
-              <div className="phoneact">
-                <input
-                  className="f codein"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  aria-label="Verification code"
-                  value={code.split("").join(" ")}
-                  onChange={(event) => {
-                    setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
-                    setError("");
-                  }}
-                />
-                <button type="button" className="sendcode" onClick={verify}>
-                  Verify
-                </button>
-                {secondsLeft > 0 ? (
-                  <span className="resend">Resend in 0:{secondsLeft.toString().padStart(2, "0")}</span>
-                ) : (
-                  <button type="button" className="textlink" onClick={sendCode}>
-                    Resend code
-                  </button>
-                )}
+              <div className="address-preview">
+                {!receipt && <button type="button" onClick={() => editAddress(false)}>Change</button>}
+                <b>{name}</b> · {shownPhone}
+                <div>{area}, {street}</div>
+                {directions && <p>Rider note: {directions}</p>}
               </div>
+              {!receipt && <button type="button" className="add-address" onClick={() => editAddress(true)}>+ Add a new address</button>}
             </>
-          ) : (
+          )}
+          {mobile && editing && (
             <>
-              <label htmlFor="ck-phone">Mobile number</label>
-              <div className="phoneact">
-                <input
-                  className="f"
-                  id="ck-phone"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="0712 345 678"
-                  value={phoneDigits.length >= 9 ? shownPhone : phoneDigits}
-                  onChange={(event) => {
-                    setPhoneDigits(nationalDigits(event.target.value));
-                    setError("");
-                  }}
-                />
-                <button type="button" className="sendcode" onClick={sendCode}>
-                  Send code
-                </button>
+              {addressFields}
+              <div className="address-buttons">
+                <button type="button" className="sendcode" onClick={saveAddress}>Save address</button>
+                {previous && <button type="button" className="textlink" onClick={() => {
+                  const index = previous.addr.lastIndexOf(", ");
+                  setName(previous.name);
+                  setStreet(previous.addr.slice(0, index));
+                  setArea(previous.addr.slice(index + 2));
+                  setDirections(previous.note);
+                  setEditing(false);
+                  setError("");
+                }}>Cancel</button>}
               </div>
             </>
           )}
+          {mobile && <div className="arrival-note"><Icon name="truck" size={16} />
+            <span>Arrives <b>{arrivalWindow()}</b>. Track your order in My orders after checkout.</span>
+          </div>}
         </section>
-
+        {!mobile && <section className="ckcard">
+          <h2><i className="ckno">2</i> Delivery in Nairobi</h2>
+          {addressFields}
+          <p className="arrline">Arrives <b>{arrivalWindow()}</b></p>
+        </section>}
         <section className="ckcard">
-          <h2>
-            <i className="ckno">2</i> Delivery in Nairobi
-          </h2>
-          <div className="dgrid">
-            <div>
-              <label htmlFor="ck-name">Full name</label>
-              <input className="f" id="ck-name" value={name} autoComplete="name" onChange={(event) => setName(event.target.value)} />
-            </div>
-            <div>
-              <label htmlFor="ck-area">Area / estate</label>
-              <input className="f" id="ck-area" value={area} placeholder="Kilimani" onChange={(event) => setArea(event.target.value)} />
-            </div>
-            <div>
-              <label htmlFor="ck-street">Street, building, house no.</label>
-              <input className="f" id="ck-street" value={street} onChange={(event) => setStreet(event.target.value)} />
-            </div>
-            <div>
-              <label htmlFor="ck-note">Directions for the rider</label>
-              <input className="f" id="ck-note" value={directions} onChange={(event) => setDirections(event.target.value)} />
-            </div>
-          </div>
-          <p className="arrline">
-            Arrives <b>{arrivalWindow()}</b>
-          </p>
-        </section>
-
-        <section className="ckcard">
-          <h2>
-            <i className="ckno">3</i> Payment
-          </h2>
+          <h2><i className="ckno">{mobile ? 2 : 3}</i>{mobile ? "Pay with" : "Payment"}</h2>
           <div className="pays">
-            <button type="button" className={mpesa ? "on" : ""} onClick={() => store.setPay("M-Pesa")} disabled={!!receipt}>
+            <button type="button" aria-pressed={mpesa} className={mpesa ? "on" : ""} onClick={() => { store.setPay("M-Pesa"); setError(""); }} disabled={!!receipt}>
               <b>M-Pesa</b>
-              <small>A payment prompt pops up on your phone</small>
+              <small>{mobile ? "Simulate an M-Pesa payment. No money will be collected." : "A payment prompt pops up on your phone"}</small>
             </button>
-            <button type="button" className={mpesa ? "" : "on"} onClick={() => store.setPay("Cash")} disabled={!!receipt}>
+            {mobile && mpesa && (
+              <div className="mp-line">
+                <label htmlFor="ck-mp">M-Pesa number</label>
+                <input id="ck-mp" className="f" type="tel" placeholder="0712 345 678" disabled={!!receipt}
+                  value={paymentPhone ?? shownPhone} onChange={event => {
+                    setPaymentPhone(event.target.value);
+                    setError("");
+                  }} />
+              </div>
+            )}
+            <button type="button" aria-pressed={!mpesa} className={mpesa ? "" : "on"} onClick={() => { store.setPay("Cash"); setError(""); }} disabled={!!receipt}>
               <b>Pay on delivery</b>
-              <small>Cash or M-Pesa to the rider</small>
+              <small>{mobile ? "Pay the rider by cash or M-Pesa when your order arrives." : "Cash or M-Pesa to the rider"}</small>
             </button>
           </div>
         </section>
       </div>
 
       <aside className="ckcard cksum">
-        <h2>Order summary</h2>
-        {lines.map((line) => {
-          const product = PRODUCTS[line.id];
-          if (!product) return null;
-          return (
-            <div className="sumline" key={line.id}>
-              <img src={product.img} alt="" />
-              <div>
-                <b>{lineTitle(line.id)}</b>
-                <span>Qty {line.qty}</span>
+        <div className="review-items">
+          <h2>{mobile ? <><i className="ckno">3</i>Review items</> : "Order summary"}</h2>
+          {lines.map((line) => {
+            const product = PRODUCTS[line.id];
+            if (!product) return null;
+            return (
+              <div className="sumline" key={line.id}>
+                <img src={product.img} alt="" />
+                <div>
+                  <b>{lineTitle(line.id)}</b>
+                  <span>Qty {line.qty}{mobile && product.shop && " · " + product.shop}</span>
+                </div>
+                <b className="amt">{kes(product.price * line.qty)}</b>
               </div>
-              <b className="amt">{kes(product.price * line.qty)}</b>
-            </div>
-          );
-        })}
-        <div className="sumtot">
-          <span>Delivery</span>
-          <b>{kes(fee)}</b>
+            );
+          })}
+
         </div>
-        <div className="sumtot grand">
-          <span>Total</span>
-          <b>{kes(total)}</b>
-        </div>
-        {receipt ? (
-          <div className="placedbox">
-            <b>Order #{receipt.id} placed</b>
-            <p>{receipt.pay === "Cash" ? "Pay the rider when it arrives." : "Confirm the M-Pesa prompt on your phone."}</p>
-            <Link className="btn" href="/orders">
-              Track your order
-            </Link>
+        <div className="checkout-totals">
+          {mobile && <div className="sumtot"><span>Items ({itemCount})</span><span>{kes(subtotal)}</span></div>}
+          <div className="sumtot">
+            <span>Delivery</span>
+            <b>{fee ? kes(fee) : "FREE"}</b>
           </div>
-        ) : phase === "verified" ? (
-          <>
-            {error ? (
-              <p className="autherr" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <button type="button" className="btn" onClick={place}>
-              {mpesa ? `Pay ${kes(total)} with M-Pesa` : "Place order, pay on delivery"}
-            </button>
-            <p className="hold">CueCup holds your money until you confirm the order arrived.</p>
-          </>
-        ) : (
-          <>
-            {error ? (
-              <p className="autherr" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <button type="button" className="btn wait" disabled>
-              Verify your phone first
-            </button>
-            <p className="hold">CueCup holds your money until you confirm the order arrived.</p>
-          </>
-        )}
+          <div className="sumtot grand">
+            <span>{mobile ? "Order total" : "Total"}</span>
+            <b>{kes(total)}</b>
+          </div>
+          {mobile && <p className="hold">Your money stays with CueCup until you confirm the order arrived. Questions? <Link href="/help">WhatsApp us</Link></p>}
+          <div className={receipt ? "" : "checkout-action"}>
+            {!receipt && error && <p className="autherr" role="alert">{error}</p>}
+            {receipt ? (
+              <div className="placedbox">
+                <b>Order #{receipt.id} placed</b>
+                <p>{receipt.pay === "Cash" ? "Pay the rider when it arrives." : "Confirm the M-Pesa prompt on your phone."}</p>
+                <Link className="btn" href="/orders">
+                  Track your order
+                </Link>
+              </div>
+            ) : canPlace ? (
+              <button type="button" className="btn" onClick={place}>
+                {mpesa ? "Pay " + kes(total) + " with M-Pesa" : "Place order, pay on delivery"}
+              </button>
+            ) : (
+              <button type="button" className="btn wait" disabled>
+                {phase === "verified" ? "Save your address first" : "Verify your phone first"}
+              </button>
+            )}
+          </div>
+          {!mobile && !receipt && <p className="hold">CueCup holds your money until you confirm the order arrived.</p>}
+        </div>
       </aside>
     </div>
   );

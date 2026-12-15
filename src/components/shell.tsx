@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useMobileLayout } from "@/lib/use-mobile-layout";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -16,10 +17,17 @@ import { SearchBox } from "@/components/search-box";
 import { CATS, searchHref } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
+const subscribeHydration = () => () => {};
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const mobile = useMobileLayout();
   const searchParams = useSearchParams();
-  const { count, user, toast } = useStore();
+  const store = useStore();
+  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  const user = hydrated ? store.user : null;
+  const count = hydrated ? store.count : 0;
+  const { toast } = store;
   const [menuOpen, setMenuOpen] = useState(false);
   const category = searchParams.get("cat") || "All";
   const bare = pathname === "/signin";
@@ -33,7 +41,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ? "earn"
         : pathname === "/cart"
           ? "cart"
-          : pathname === "/orders" || pathname === "/signin"
+          : pathname === "/me" || pathname === "/orders" || pathname === "/signin"
             ? "me"
             : pathname === "/"
               ? "home"
@@ -56,9 +64,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div id="top">
+      <div id="top" data-screen={pathname === "/" ? "home" : pathname.startsWith("/product/") ? "product" : pathname.slice(1)}>
           <div className={bare ? "dtop bare" : checkout ? "dtop cktop" : pathname === "/search" ? "dtop find" : "dtop"}>
-            <Link className="findback" href="/" aria-label="Back">
+            <Link className="findback" href={checkout ? "/cart" : "/"} aria-label="Back">
               ‹
             </Link>
             {bare || checkout ? null : (
@@ -77,6 +85,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             {checkout ? (
             <>
             <span className="ckword">Checkout</span>
+            <span className="cksecure"><Icon name="lock" size={14} /> Secure</span>
             <Link className="ckhelp" href="/help">Help on WhatsApp</Link>
             </>
             ) : bare ? null : (
@@ -104,8 +113,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
             <Link
               className={`sgn${pathname === "/signin" ? " on" : ""}`}
-              href={user ? "/orders" : "/signin"}
-              aria-label={user ? "Account" : "Sign in"}
+              href={mobile ? "/me" : user ? "/orders" : "/signin"}
+              aria-label={mobile || user ? "Account" : "Sign in"}
             >
               <Icon name="user" size={24} />
               <span>{user ? `Hi, ${user.name.split(" ")[0]}` : "Sign in"}</span>
@@ -165,7 +174,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </em>
               Cart
             </Link>
-            <Link href={user ? "/orders" : "/signin"} className={tab === "me" ? "on" : ""}>
+            <Link href="/me" className={tab === "me" ? "on" : ""}>
               <em>
                 <Icon name="user" />
               </em>
@@ -225,7 +234,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </MenuLink>
             ))}
             <h3>Your account</h3>
-            <MenuLink href="/signin" current={pathname === "/signin"} icon="user" onClick={() => setMenuOpen(false)}>
+            <MenuLink href={mobile ? "/me" : "/signin"} current={pathname === "/signin" || pathname === "/me"} icon="user" onClick={() => setMenuOpen(false)}>
               {user ? `Hi, ${user.name.split(" ")[0]}` : "Sign in"}
             </MenuLink>
             <MenuLink href="/cart" current={pathname === "/cart"} icon="cart" onClick={() => setMenuOpen(false)}>

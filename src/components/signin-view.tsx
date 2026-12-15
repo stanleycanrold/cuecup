@@ -91,7 +91,7 @@ export function SignInView() {
       return;
     }
     signIn({ name: trimmed, phone: localLine(phone) });
-    router.push("/");
+    router.replace(window.matchMedia("(max-width: 767px)").matches ? "/me" : "/");
   }
 
   function writeDigits(index: number, raw: string) {
