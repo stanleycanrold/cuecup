@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const staticPreview = process.env.CUECUP_STATIC_PREVIEW === "1";
+
 const nextConfig: NextConfig = {
   // Node server inside the Docker image. Cloudflare Tunnel proxies to it.
   output: "standalone",

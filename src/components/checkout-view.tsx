@@ -70,6 +70,7 @@ export function CheckoutView() {
           <Icon name="lock" size={14} /> Secure
         </span>
       </div>
+      <p className="arr"><b>Demo checkout.</b> Use test details only. No M-Pesa prompt, charge, SMS, or delivery will occur.</p>
       <div className="twocol">
         <div className="formcol">
           <section className="ck">
@@ -112,7 +113,7 @@ export function CheckoutView() {
               onChange={(event) => store.setDraft({ note: event.target.value })}
             />
             <div className="arr">
-              Arrives <b>{arrivalWindow()}</b>. You&apos;ll get SMS updates when it ships and when the rider is near.
+              Arrives <b>{arrivalWindow()}</b>. Delivery timing is illustrative only.
             </div>
           </section>
           <section className="ck">
@@ -128,7 +129,7 @@ export function CheckoutView() {
               <span>
                 <b>M-Pesa</b>
                 <br />
-                <small>We send a payment prompt to your phone. Enter your PIN, done.</small>
+                <small>Simulate an M-Pesa payment. No prompt will be sent.</small>
               </span>
             </button>
             {mpesa ? (
@@ -152,7 +153,7 @@ export function CheckoutView() {
               <span>
                 <b>Pay on delivery</b>
                 <br />
-                <small>Pay the rider by cash or M-Pesa when your order arrives.</small>
+                <small>Simulate payment on delivery. No rider will be dispatched.</small>
               </span>
             </button>
           </section>
@@ -193,7 +194,7 @@ export function CheckoutView() {
             <span>{kes(store.total)}</span>
           </div>
           <p className="hold">
-            Your money stays with CueCup until you confirm the order arrived. Questions?{" "}
+            No money is collected in this demo. Questions?{" "}
             <Link href="/help">
               <u>WhatsApp us</u>
             </Link>
@@ -203,7 +204,7 @@ export function CheckoutView() {
               {error}
             </p>
             <Button type="button" className="btn" id="place" onClick={place}>
-              {mpesa ? `Pay ${kes(store.total)} with M-Pesa` : "Place order · pay on delivery"}
+              {mpesa ? `Simulate M-Pesa payment · ${kes(store.total)}` : "Place demo order · pay on delivery"}
             </Button>
           </div>
         </aside>

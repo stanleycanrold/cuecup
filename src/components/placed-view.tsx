@@ -8,7 +8,7 @@ import { arrivalWindow, kes, PRODUCTS } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 export function PlacedView() {
-  const { ready, order, markPaid, showToast } = useStore();
+  const { ready, order, markPaid } = useStore();
 
   if (!ready) {
     return (
@@ -34,14 +34,14 @@ export function PlacedView() {
   const paid = mpesa && order.paid;
   const waiting = mpesa && !order.paid;
   const steps = [
-    ["Order placed", `Today, ${order.time}`, true],
+    ["Demo order placed", `Today, ${order.time}`, true],
     [
-      waiting ? "Waiting for payment" : mpesa ? "Payment received" : "Pay the rider on delivery",
-      waiting ? "Approve the M-Pesa prompt" : mpesa ? "CueCup holds it until delivery" : "Cash or M-Pesa at the door",
+      waiting ? "Waiting for simulated payment" : mpesa ? "Demo payment complete" : "Demo: pay on delivery",
+      waiting ? "Use the demo button below" : mpesa ? "No money was collected" : "No rider will be dispatched",
       !waiting,
     ],
-    ["Shop packs and ships", "You get an SMS with the rider's name", false],
-    ["Delivered, you confirm", "Then the shop and creator get paid", false],
+    ["Shop packs and ships", "Illustrative step only", false],
+    ["Delivered, you confirm", "Illustrative step only", false],
   ] as const;
 
   return (
@@ -51,36 +51,32 @@ export function PlacedView() {
         <div className="ok">{waiting ? <Icon name="phone" size={28} /> : "✓"}</div>
         <h1 style={{ margin: "0 0 6px" }}>
           {paid
-            ? "Paid. Your order is on its way to the shop."
+            ? "Demo payment complete"
             : waiting
-              ? "Check your phone to pay"
-              : "Order placed. Pay the rider on delivery."}
+              ? "Simulate M-Pesa payment"
+              : "Demo order placed"}
         </h1>
         <p style={{ color: "#5f5f5f", margin: 0 }}>
           {waiting ? (
             <>
-              We sent an M-Pesa prompt to <b>{order.phone}</b>. Enter your PIN to pay {kes(order.total)}.
+              No M-Pesa prompt was sent. Use the demo button below to simulate paying {kes(order.total)}.
             </>
           ) : (
             <>
-              {kes(order.total)} · {mpesa ? "held safely by CueCup" : "pay on delivery"}
+              {kes(order.total)} · {mpesa ? "no real payment taken" : "no delivery will be made"}
             </>
           )}
         </p>
       </div>
       {waiting ? (
         <div className="dtl">
-          <b>Didn&apos;t get the prompt?</b>
+          <b>Demo payment</b>
           <p style={{ margin: "6px 0", color: "#5f5f5f", fontSize: 13 }}>
-            Pay manually: M-Pesa → Lipa na M-Pesa → Buy Goods → enter the till number from your SMS →{" "}
-            {kes(order.total)}. Use order <b>#{order.id}</b> if asked.
+            This only updates the order on this device. Do not send money or enter a PIN.
           </p>
           <div style={{ display: "flex", gap: 8 }}>
             <Button type="button" className="btn" onClick={() => markPaid()}>
-              I&apos;ve paid
-            </Button>
-            <Button type="button" className="btn ghost" onClick={() => showToast("Payment prompt sent again")}>
-              Resend prompt
+              Mark demo payment complete
             </Button>
           </div>
         </div>
@@ -123,7 +119,7 @@ export function PlacedView() {
       </Link>
       <p style={{ textAlign: "center" }}>
         <Link href="/help">
-          <u>Problem with payment? WhatsApp CueCup</u>
+          <u>Questions about the demo?</u>
         </Link>
       </p>
     </div>
