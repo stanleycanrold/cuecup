@@ -19,17 +19,23 @@ Cart, the saved shopper, and the last order stay in the browser. No real payment
 ## Run locally
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open the local address printed by the dev server.
+For the standard Next.js server, use `npm start`.
+
+## Cloudflare static preview (local only)
 
 ```bash
-npm start
+npm ci
+CUECUP_STATIC_PREVIEW=1 npm run build
+npx wrangler@4 dev --config wrangler.preview.jsonc
 ```
 
-`npm start` builds the app, then serves it. `npm run start` failed before this change because there was no production build in `.next`.
+The `CUECUP_STATIC_PREVIEW` flag exports the site to `out/`. On PowerShell, set `$env:CUECUP_STATIC_PREVIEW = '1'` before running `npm run build`, then clear it with `Remove-Item Env:CUECUP_STATIC_PREVIEW`. Use the URL Wrangler prints. This preview config does not bind a custom domain, and the commands above do not deploy anything.
+
+Smoke test: open a product directly and refresh it; search for a product; add it to the cart; complete the demo checkout with dummy details; and verify an unknown URL shows the 404 page. No real payment, SMS, or delivery is triggered.
 
 ## Stack
 

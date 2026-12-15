@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 
+const staticPreview = process.env.CUECUP_STATIC_PREVIEW === "1";
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  ...(staticPreview
+    ? { output: "export", trailingSlash: true, images: { unoptimized: true } }
+    : { cacheComponents: true, partialPrefetching: true }),
   turbopack: {
     rules: {
       "*.css": {
