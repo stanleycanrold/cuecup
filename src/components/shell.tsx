@@ -24,6 +24,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const category = searchParams.get("cat") || "All";
   const showTabs = pathname === "/" || pathname === "/search" || pathname === "/help";
   const showFab = showTabs;
+  const bare = pathname === "/signin";
+  const checkout = pathname === "/checkout";
   const tab =
     pathname === "/search" ? "search" : pathname === "/cart" ? "cart" : pathname === "/help" ? "help" : "home";
 
@@ -45,7 +47,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div id="top">
-          <div className="dtop">
+          <div className={bare ? "dtop bare" : checkout ? "dtop cktop" : "dtop"}>
+            {bare || checkout ? null : (
             <button
               type="button"
               className="mb"
@@ -56,7 +59,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
             >
               <Icon name="menu" size={24} />
             </button>
+            )}
             <Logo />
+            {checkout ? (
+            <>
+            <span className="ckword">Checkout</span>
+            <Link className="ckhelp" href="/help">Help on WhatsApp</Link>
+            </>
+            ) : bare ? null : (
+            <>
             <span className="dl">
               Deliver to
               <br />
@@ -70,17 +81,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
             >
               <SearchBox variant="header" />
             </form>
-            <Link className="dbox" href="/help">
+            <Link className={`dbox${pathname === "/post" ? " on" : ""}`} href="/post">
               <span style={{ color: "#d8f944" }}>Earn 10–15% per sale</span>
               <b>Post a video</b>
             </Link>
-            <Link className="dbox" href="/help">
+            <Link className={`dbox${pathname === "/shop" ? " on" : ""}`} href="/shop">
               <span>Reach more buyers</span>
               <b>Open a shop</b>
             </Link>
             <Link
               className={`sgn${pathname === "/signin" ? " on" : ""}`}
-              href="/signin"
+              href={user ? "/orders" : "/signin"}
               aria-label={user ? "Account" : "Sign in"}
             >
               <Icon name="user" size={24} />
@@ -95,6 +106,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <i className={`cc${count ? "" : " z"}`}>{count}</i>
               <span>Cart</span>
             </Link>
+            </>
+            )}
           </div>
         </div>
         <div id="sub" className={pathname === "/search" ? "catalog" : undefined} hidden={pathname !== "/" && pathname !== "/search"}>
@@ -143,12 +156,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </nav>
         ) : null}
       </div>
+      {bare ? null : (
       <footer className="foot">
         <Link href="/">CueCup · Nairobi</Link>
         <Link href="/help">Help & WhatsApp</Link>
         <Link href="/help">Terms</Link>
         <Link href="/help">Privacy</Link>
       </footer>
+      )}
       <Link id="fab" href="/help" hidden={!showFab}>
         <Icon name="chat" size={18} /> Help me order
       </Link>

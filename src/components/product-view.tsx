@@ -289,7 +289,7 @@ export function ProductView({ product }: { product: Product }) {
               >
                 {copied ? "✓ Link copied" : "Copy link"}
               </Button>
-              <Link className="btn post" href="/help">
+              <Link className="btn post" href={`/post?link=${encodeURIComponent(`/product/${product.id}`)}`}>
                 Post a video
               </Link>
             </div>

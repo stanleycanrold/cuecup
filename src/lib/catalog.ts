@@ -280,7 +280,7 @@ export function discount(product: Product) {
 }
 
 export function deliveryFee(subtotal: number) {
-  return subtotal >= 3000 || subtotal === 0 ? 0 : 200;
+  return subtotal > 0 ? 200 : 0;
 }
 
 export function arrivalWindow() {
