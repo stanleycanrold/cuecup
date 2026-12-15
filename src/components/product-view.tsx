@@ -5,12 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon, PlayMark } from "@/components/icons";
-import { ClipButton, DealTile } from "@/components/product-bits";
 import {
   arrivalWindow,
   CREATORS,
-  discount,
-  HEADPHONE_COLORS,
   kes,
   PRODUCTS,
   VIDEO_TITLES,
@@ -28,14 +25,12 @@ export function ProductView({ product }: { product: Product }) {
   const [playing, setPlaying] = useState(false);
   const [video, setVideo] = useState(0);
   const media = [
-    ...product.vids.map((id) => ({ src: CREATORS[id].img, video: true, handle: CREATORS[id].h, id })),
     { src: product.img, video: false, handle: "", id: "" },
+    ...product.vids.map((id) => ({ src: CREATORS[id].img, video: true, handle: CREATORS[id].h, id })),
   ];
   const current = media[Math.min(mediaIndex, media.length - 1)];
-  const related = PRODUCTS.filter((item) => item.id !== product.id)
-    .sort((a, b) => Number(b.cat === product.cat) - Number(a.cat === product.cat))
-    .slice(0, 4);
-  const colors = product.id === 0 ? HEADPHONE_COLORS : null;
+  const colors = product.colors;
+  const commission = Math.round(product.price * 0.12);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)");
@@ -48,11 +43,11 @@ export function ProductView({ product }: { product: Product }) {
       if (thumb) {
         const index = Number(thumb.dataset.pm);
         setMediaIndex(index);
-        if (index < product.vids.length) {
-          setVideo(index);
-          setPlaying(true);
-        } else {
+        if (index === 0) {
           setPlaying(false);
+        } else {
+          setVideo(index - 1);
+          setPlaying(true);
         }
         return;
       }
@@ -60,7 +55,7 @@ export function ProductView({ product }: { product: Product }) {
         if (!playing) {
           window.clearTimeout(timer);
           timer = window.setTimeout(() => {
-            setVideo(Math.min(mediaIndex, product.vids.length - 1));
+            setVideo(Math.min(Math.max(mediaIndex - 1, 0), product.vids.length - 1));
             setPlaying(true);
           }, 350);
         }
@@ -85,6 +80,7 @@ export function ProductView({ product }: { product: Product }) {
       </Link>
       <div className="pdp">
         <div className="gal">
+          <div className="gcard">
           <div className={`gm${playing ? "" : ""}`}>
             <img
               className="big"
@@ -97,14 +93,14 @@ export function ProductView({ product }: { product: Product }) {
                   <i />
                 </span>
                 <span className="vl">
-                  <PlayMark /> @{current.handle} · creator video · from {product.ts[mediaIndex] || "0:00"}
+                  <PlayMark /> @{current.handle} · creator video · from {product.ts[video] || "0:00"}
                 </span>
               </>
-            ) : null}
-            <span className="gmh">
-              <i className="sp" />
-              <PlayMark /> Hover to watch
-            </span>
+            ) : (
+              <span className="vcnt">
+                <PlayMark /> {product.vids.length} creator video{product.vids.length === 1 ? "" : "s"}
+              </span>
+            )}
             {playing ? (
               <div className="gmv">
                 <img src={creator.img} alt={`Video by ${creator.h} showing ${product.name}`} />
@@ -165,6 +161,7 @@ export function ProductView({ product }: { product: Product }) {
               </div>
             ) : null}
           </div>
+          </div>
           <div className="rail th">
             {media.map((item, index) => (
               <button
@@ -175,7 +172,11 @@ export function ProductView({ product }: { product: Product }) {
                 aria-label={item.video ? `Creator video by ${item.handle}` : "Product photo"}
                 onClick={() => {
                   setMediaIndex(index);
-                  setPlaying(false);
+                  if (index === 0) setPlaying(false);
+                  else {
+                    setVideo(index - 1);
+                    setPlaying(false);
+                  }
                 }}
               >
                 <img src={item.src} alt="" />
@@ -189,22 +190,18 @@ export function ProductView({ product }: { product: Product }) {
           </div>
         </div>
         <div className="pinfo">
-          <span className="tagc" style={{ textTransform: "none", letterSpacing: 0 }}>
-            Sold by {product.shop || "a CueCup shop"} · <b style={{ color: "#1d7a46" }}>✓ Verified shop</b>
-          </span>
-          <h1>{product.name}</h1>
-          <p className="mt">
-            {product.bought} · <PlayMark /> seen in {product.vids.length} creator video
-            {product.vids.length > 1 ? "s" : ""}
+          <p className="soldby">
+            <Link href="/search">Visit the {product.shop || "CueCup"} shop</Link>
+            <span> · ✓ Verified</span>
           </p>
+          <h1>{product.name}</h1>
           <div className="pp2">
-            {product.was ? <span className="off2">{discount(product)}</span> : null}
             <b>{kes(product.price)}</b>
             {product.was ? <s>{kes(product.was)}</s> : null}
           </div>
           {colors ? (
             <>
-              <div style={{ fontSize: 13 }}>
+              <div className="clab">
                 Colour: <b>{colors[color][0]}</b>
               </div>
               <div className="sw">
@@ -215,49 +212,15 @@ export function ProductView({ product }: { product: Product }) {
                     className={index === color ? "on" : ""}
                     onClick={() => setColor(index)}
                   >
-                    <i style={{ background: item[1] }} />
                     {item[0]}
                   </button>
                 ))}
               </div>
             </>
           ) : null}
-          <div className="info">
-            <div>
-              <Icon name="truck" size={22} />
-              <span>
-                Delivery to <b>Nairobi</b> · arrives <b>{arrivalWindow()}</b>
-                <br />
-                <small>KES 200 delivery · free over KES 3,000</small>
-              </span>
-            </div>
-            <div>
-              <Icon name="shield" size={22} />
-              <span>
-                <b>CueCup holds your money</b> until you confirm the order arrived. Wrong item? Full refund.
-              </span>
-            </div>
-            <div className="qrow">
-              <span>Quantity</span>
-              <span className="qty">
-                <Button type="button" className="qty-btn" aria-label="Less" onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
-                  −
-                </Button>
-                <b>{quantity}</b>
-                <Button type="button" className="qty-btn" aria-label="More" onClick={() => setQuantity((value) => Math.min(5, value + 1))}>
-                  +
-                </Button>
-              </span>
-              <em>In stock</em>
-            </div>
-          </div>
-          <Link className="wa" href="/help">
-            <b>Questions? Order on WhatsApp</b>
-            <small>The CueCup team answers and places the order for you</small>
-          </Link>
           {product.about ? (
             <>
-              <h2 style={{ fontSize: 18, margin: "18px 0 0" }}>About this item</h2>
+              <h2>About this item</h2>
               <ul className="ab">
                 {product.about.map((line) => (
                   <li key={line}>{line}</li>
@@ -267,25 +230,26 @@ export function ProductView({ product }: { product: Product }) {
           ) : null}
         </div>
         <aside className="buy">
-          <div className="bt">
-            <small style={{ color: "#5f5f5f" }}>{quantity} × total</small>
-            <b className="pr" style={{ fontSize: 22 }}>
-              {kes(product.price * quantity)}
-            </b>
-          </div>
+          <p>
+            Delivery to <b>Nairobi</b>
+          </p>
+          <p>
+            Arrives <b>{arrivalWindow()}</b>
+          </p>
+          <p className="stock">In stock</p>
+          <label className="qpick">
+            Quantity
+            <select value={quantity} onChange={(event) => setQuantity(Number(event.target.value))}>
+              {[1, 2, 3, 4, 5].map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
           <Button
             type="button"
             className="btn"
-            onClick={(event) => {
-              addToCart(product.id, quantity);
-              event.currentTarget.textContent = "Added ✓";
-            }}
-          >
-            Add to cart
-          </Button>
-          <Button
-            type="button"
-            className="btn ghost"
             onClick={() => {
               addToCart(product.id, quantity);
               router.push("/checkout");
@@ -293,50 +257,44 @@ export function ProductView({ product }: { product: Product }) {
           >
             Buy now
           </Button>
-        </aside>
-      </div>
-      <h2 className="relh">Creators who tried it</h2>
-      <div className="rail rl">
-        {product.vids.map((id, index) => (
-          <ClipButton
-            key={id}
-            productId={product.id}
-            video={index}
-            label={`Watch ${CREATORS[id].h} video`}
-          />
-        ))}
-      </div>
-      <div className="earn">
-        <span>
-          <b>Earn KES {Math.round(product.price * 0.12).toLocaleString("en-KE")} per sale</b>
-          <br />
-          <small style={{ color: "#cccccc" }}>Copy this product&apos;s link, then post your video.</small>
-        </span>
-        <div style={{ display: "flex", gap: 8 }}>
           <Button
             type="button"
-            className="btn"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(window.location.href);
-              } catch {
-                /* clipboard may be blocked */
-              }
-              setCopied(true);
+            className="btn ghost"
+            onClick={(event) => {
+              addToCart(product.id, quantity);
+              event.currentTarget.textContent = "Added ✓";
             }}
           >
-            {copied ? "✓ Link copied" : "Copy link"}
+            Add to cart
           </Button>
-          <Link className="btn ghost" href="/help">
-            Post a video
-          </Link>
-        </div>
-      </div>
-      <h2 className="relh">More like this</h2>
-      <div className="grid rel">
-        {related.map((item) => (
-          <DealTile key={item.id} product={item} />
-        ))}
+          <p className="holdnote">
+            Pay by M-Pesa or on delivery. CueCup holds your money until you confirm the order arrived.
+          </p>
+          <div className="earnbox">
+            <p>
+              <b>Creators:</b> earn <b>KES {commission.toLocaleString("en-KE")}</b> on every sale your video brings.
+            </p>
+            <div>
+              <Button
+                type="button"
+                className="btn ghost"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(window.location.href);
+                  } catch {
+                    /* clipboard may be blocked */
+                  }
+                  setCopied(true);
+                }}
+              >
+                {copied ? "✓ Link copied" : "Copy link"}
+              </Button>
+              <Link className="btn post" href="/help">
+                Post a video
+              </Link>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   );

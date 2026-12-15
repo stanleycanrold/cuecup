@@ -13,6 +13,7 @@ export type Product = {
   vids: CreatorId[];
   ts: string[];
   shop?: string;
+  colors?: [string, string][];
   about?: string[];
 };
 
@@ -54,11 +55,16 @@ export const PRODUCTS: Product[] = [
     vids: ["kevo", "wanjiru"],
     ts: ["0:00", "0:31"],
     shop: "Gadget Hub KE",
+    colors: [
+      ["Black", "#1b1b1b"],
+      ["Yellow", "#f2c230"],
+      ["White", "#f4f4f2"],
+    ],
     about: [
-      "30 hours of play on one charge, 10 min charge = 3 hours",
-      "Folds flat for your bag; soft ear cushions for long matatu rides",
-      "Built-in mic for calls; works with any phone via Bluetooth 5.3",
-      "6-month shop warranty; returns accepted within 7 days",
+      "30 hours of play, 10 min charge = 3 hours",
+      "Folds flat for your bag, soft ear cushions",
+      "Built-in mic for calls, Bluetooth 5.3",
+      "6-month shop warranty, 7-day returns",
     ],
   },
   {
@@ -73,6 +79,17 @@ export const PRODUCTS: Product[] = [
     views: "5.6K",
     vids: ["wanjiru", "zara"],
     ts: ["0:00", "0:33"],
+    colors: [
+      ["Orange", "#e4572e"],
+      ["Grey", "#8d8d8d"],
+      ["Black", "#1b1b1b"],
+    ],
+    about: [
+      "Light everyday trainer for walks and short runs",
+      "Cushioned sole for hard pavements",
+      "Breathable upper you can wipe clean",
+      "6-month shop warranty, 7-day returns",
+    ],
   },
   {
     id: 2,
@@ -87,6 +104,16 @@ export const PRODUCTS: Product[] = [
     vids: ["amina", "zara"],
     ts: ["0:00", "0:36"],
     shop: "Glow Naturals",
+    colors: [
+      ["Rose", "#d4788a"],
+      ["Clear", "#f4f4f2"],
+    ],
+    about: [
+      "30ml rose serum for daily use",
+      "Light texture that sinks in before makeup",
+      "Suitable for most skin types",
+      "6-month shop warranty, 7-day returns",
+    ],
   },
   {
     id: 3,
@@ -100,6 +127,17 @@ export const PRODUCTS: Product[] = [
     views: "3.2K",
     vids: ["wanjiru"],
     ts: ["0:08"],
+    colors: [
+      ["Navy", "#1e2a44"],
+      ["Black", "#1b1b1b"],
+      ["Grey", "#8d8d8d"],
+    ],
+    about: [
+      "Fits a laptop and a day’s essentials",
+      "Padded strap and a front pocket for a phone",
+      "Light enough for a commute",
+      "6-month shop warranty, 7-day returns",
+    ],
   },
   {
     id: 4,
@@ -113,6 +151,16 @@ export const PRODUCTS: Product[] = [
     views: "1.8K",
     vids: ["maya"],
     ts: ["0:00"],
+    colors: [
+      ["Black", "#1b1b1b"],
+      ["White", "#f4f4f2"],
+    ],
+    about: [
+      "Matte finish for a desk or bedside table",
+      "Aimed light for reading and late work",
+      "Compact base that stays put",
+      "6-month shop warranty, 7-day returns",
+    ],
   },
   {
     id: 5,
@@ -127,6 +175,16 @@ export const PRODUCTS: Product[] = [
     vids: ["amina", "zara"],
     ts: ["0:22", "0:40"],
     shop: "Glow Naturals",
+    colors: [
+      ["Amber", "#c68642"],
+      ["Rose", "#d4788a"],
+    ],
+    about: [
+      "Set of 3 bottles for daily moisture",
+      "Light oil that absorbs without a heavy film",
+      "Amber scent, fine for most skin",
+      "6-month shop warranty, 7-day returns",
+    ],
   },
   {
     id: 6,
@@ -140,6 +198,17 @@ export const PRODUCTS: Product[] = [
     views: "2.4K",
     vids: ["zara"],
     ts: ["0:19"],
+    colors: [
+      ["Black", "#1b1b1b"],
+      ["Tortoise", "#8a5a32"],
+      ["Gold", "#c4a35a"],
+    ],
+    about: [
+      "Round tinted lenses for bright days",
+      "Light frame that sits close to the face",
+      "Comes with a soft pouch",
+      "6-month shop warranty, 7-day returns",
+    ],
   },
   {
     id: 7,
@@ -154,6 +223,17 @@ export const PRODUCTS: Product[] = [
     vids: ["kevo"],
     ts: ["0:12"],
     shop: "Gadget Hub KE",
+    colors: [
+      ["Navy", "#1e2a44"],
+      ["Black", "#1b1b1b"],
+      ["Brown", "#6b4423"],
+    ],
+    about: [
+      "Classic navy face with a simple strap",
+      "Easy to read, fine for everyday wear",
+      "Light on the wrist",
+      "6-month shop warranty, 7-day returns",
+    ],
   },
   {
     id: 8,
@@ -167,6 +247,17 @@ export const PRODUCTS: Product[] = [
     views: "3.7K",
     vids: ["amina"],
     ts: ["0:04"],
+    colors: [
+      ["Floral", "#d4788a"],
+      ["Black", "#1b1b1b"],
+      ["Cream", "#f3ead7"],
+    ],
+    about: [
+      "Shoulder bag with a chain strap",
+      "Fits a phone, keys, and a small wallet",
+      "Floral cloth with a structured shape",
+      "6-month shop warranty, 7-day returns",
+    ],
   },
 ];
 
@@ -193,13 +284,16 @@ export function deliveryFee(subtotal: number) {
 }
 
 export function arrivalWindow() {
-  const format = (days: number) =>
-    new Date(Date.now() + days * 864e5).toLocaleDateString("en-KE", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    });
-  return `${format(1)} – ${format(3)}`;
+  const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const part = (days: number) => {
+    const date = new Date(Date.now() + days * 864e5);
+    return { weekday: weekdays[date.getDay()], day: date.getDate(), month: months[date.getMonth()] };
+  };
+  const start = part(1);
+  const end = part(3);
+  const startMonth = start.month === end.month ? "" : ` ${start.month}`;
+  return `${start.weekday} ${start.day}${startMonth} – ${end.weekday} ${end.day} ${end.month}`;
 }
 
 export function orderTime() {

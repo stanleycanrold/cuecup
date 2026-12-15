@@ -14,10 +14,13 @@ export function HoverPreview() {
     top: number;
     width: number;
     origin: string;
+    leaving?: boolean;
   } | null>(null);
   const pending = useRef<HTMLElement | null>(null);
   const tile = useRef<HTMLElement | null>(null);
-  const timers = useRef({ open: 0, close: 0 });
+  const previewRef = useRef(preview);
+  const leaving = useRef(false);
+  const timers = useRef({ open: 0, close: 0, exit: 0 });
   const lastClose = useRef(0);
   const live = useRef<HTMLDivElement | null>(null);
 
@@ -36,12 +39,25 @@ export function HoverPreview() {
       if (tile.current) tile.current.classList.remove("hvl");
       tile.current = null;
       lastClose.current = Date.now();
-      setPreview(null);
-      if (live.current) live.current.textContent = "";
+      const current = previewRef.current;
+      if (!current || leaving.current) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      leaving.current = true;
+      const next = { ...current, leaving: true };
+      previewRef.current = next;
+      setPreview(next);
+      timers.current.exit = window.setTimeout(() => {
+        leaving.current = false;
+        previewRef.current = null;
+        setPreview(null);
+        if (live.current) live.current.textContent = "";
+      }, reduce ? 0 : 500);
     }
 
     function open(element: HTMLElement) {
       window.clearTimeout(timers.current.open);
+      window.clearTimeout(timers.current.exit);
+      leaving.current = false;
       clearPending();
       if (tile.current && tile.current !== element) tile.current.classList.remove("hvl");
       tile.current = element;
@@ -51,14 +67,16 @@ export function HoverPreview() {
       const width = Math.max(260, Math.round(rect.width * 1.36));
       const left = Math.max(12, Math.min(rect.left - (width - rect.width) / 2, window.innerWidth - width - 12));
       const top = Math.max(12, rect.top - 44);
-      setPreview({
+      const next = {
         id,
         video: 0,
         left,
         top,
         width,
         origin: `${rect.left + rect.width / 2 - left}px ${rect.top + rect.height / 2 - top}px`,
-      });
+      };
+      previewRef.current = next;
+      setPreview(next);
       if (live.current) {
         live.current.textContent = "Playing: move to another product to switch, click to open it";
       }
@@ -71,10 +89,17 @@ export function HoverPreview() {
       const panel = target.closest("#hv");
       if (panel) {
         window.clearTimeout(timers.current.close);
+        if (leaving.current && previewRef.current) {
+          window.clearTimeout(timers.current.exit);
+          leaving.current = false;
+          const next = { ...previewRef.current, leaving: false };
+          previewRef.current = next;
+          setPreview(next);
+        }
         return;
       }
       if (!hit) {
-        if (tile.current || pending.current) {
+        if (tile.current || pending.current || previewRef.current) {
           window.clearTimeout(timers.current.open);
           clearPending();
           window.clearTimeout(timers.current.close);
@@ -108,8 +133,11 @@ export function HoverPreview() {
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", close);
       window.removeEventListener("resize", close);
+      window.clearTimeout(timers.current.exit);
     };
   }, []);
+
+  previewRef.current = preview;
 
   const product = preview ? productById(preview.id) : null;
   const creator = product ? CREATORS[product.vids[preview!.video % product.vids.length]] : null;
@@ -121,6 +149,7 @@ export function HoverPreview() {
         id="hv"
         role="region"
         aria-label="Video preview"
+        className={preview && !preview.leaving ? "hv-on" : undefined}
         hidden={!preview || !product || !creator}
         style={
           preview

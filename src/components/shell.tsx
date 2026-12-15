@@ -97,7 +97,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
         </div>
-        <div id="sub">
+        <div id="sub" className={pathname === "/search" ? "catalog" : undefined} hidden={pathname !== "/" && pathname !== "/search"}>
           <div className="dcats">
             {CATS.map((item) => (
               <Link
