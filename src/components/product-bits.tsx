@@ -74,7 +74,7 @@ export function PopularTile({ product }: { product: Product }) {
           </span>
         ) : null}
         <span className="bdg">
-          <PlayMark /> {videos}
+          <PlayMark /> {preview ? "Preview · tap to watch" : `${videos} video${videos === 1 ? "" : "s"}`}
         </span>
         {lastWatched === product.id ? <span className="lw">Last watched</span> : null}
       </span>
@@ -94,11 +94,13 @@ export function ClipButton({
   productId,
   video = 0,
   showPrice = false,
+  title,
   label,
 }: {
   productId: number;
   video?: number;
   showPrice?: boolean;
+  title?: string;
   label: string;
 }) {
   const { openPeek } = useStore();
@@ -123,7 +125,7 @@ export function ClipButton({
         @{creator.h}
         {showPrice ? (
           <i>
-            <span>{product.name.split(",")[0]}</span>
+            <span>{title || product.name.split(",")[0]}</span>
             <b>{kes(product.price)}</b>
           </i>
         ) : null}

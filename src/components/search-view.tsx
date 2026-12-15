@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { PlayMark } from "@/components/icons";
 import { DealTile } from "@/components/product-bits";
-import { CATS, PRODUCTS, type Product } from "@/lib/catalog";
+import { CATS, kes, PRODUCTS, type Product } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 const SORTS = [
@@ -89,12 +91,59 @@ export function SearchView() {
               </select>
             </label>
           </div>
+          <nav className="rail chips findcats">
+            {CATS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={`chip${item === category ? " on" : ""}`}
+                onClick={() => setCategory(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </nav>
+          <div className="findbar">
+            <p>
+              {list.length} product{list.length === 1 ? "" : "s"} · {category === "All" ? "All categories" : category}
+            </p>
+            <select aria-label="Sort products" value={sort} onChange={(event) => setSort(event.target.value)}>
+              <option value="bought">Popular</option>
+              <option value="lo">Price: low to high</option>
+              <option value="hi">Price: high to low</option>
+              <option value="new">Newest</option>
+            </select>
+          </div>
           {list.length ? (
-            <div className="grid">
-              {list.map((product) => (
-                <DealTile key={product.id} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="grid">
+                {list.map((product) => (
+                  <DealTile key={product.id} product={product} />
+                ))}
+              </div>
+              <div className="findlist">
+                {list.map((product) => (
+                  <Link key={product.id} className="findrow" href={`/product/${product.id}`}>
+                    <span className="ph">
+                      <img src={product.img} alt="" />
+                      <span className="v">
+                        <PlayMark />
+                        {product.vids.length}
+                      </span>
+                    </span>
+                    <span className="meta">
+                      <span className="n">{product.name}</span>
+                      <span className="gotn">{product.bought.replace(" this month", "")}</span>
+                      <span>
+                        <b>{kes(product.price)}</b>
+                        {product.was ? <s>{kes(product.was)}</s> : null}
+                      </span>
+                      <span className="when">Delivery tomorrow</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="empty">Nothing matches that yet. Try another word.</div>
           )}

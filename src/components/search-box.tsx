@@ -64,7 +64,7 @@ export function SearchBox({ variant }: { variant: "header" | "page" }) {
   return (
     <>
       <label className="search">
-        {variant === "page" ? (
+        {variant === "page" || onSearchPage ? (
           <span>
             <Icon name="search" size={18} />
           </span>
@@ -78,7 +78,7 @@ export function SearchBox({ variant }: { variant: "header" | "page" }) {
           aria-autocomplete="list"
           autoComplete="off"
           value={query || (onSearchPage ? urlQuery : "")}
-          placeholder="Search bags, sneakers, skincare…"
+          placeholder={onSearchPage ? "Search products" : "Search bags, sneakers, skincare…"}
           aria-label="Search products"
           onChange={(event) => {
             setQuery(event.target.value);

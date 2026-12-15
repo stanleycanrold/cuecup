@@ -11,6 +11,7 @@ const PATHS: Record<string, string> = {
   on: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
   off: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m16 9 5 6m0-6-5 6"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-1.4 5.6-5.6 1.4 1.4-5.6z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
 

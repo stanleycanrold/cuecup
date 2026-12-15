@@ -293,7 +293,7 @@ section.popsec .sh h2{font-weight:700}
 .foot a{display:inline;padding:0;color:#d0d0d0;font-weight:500}
 .foot a:first-child{color:#fff;font-weight:700}
 .foot a:hover{color:#d8f944}
-@media(max-width:767px){.foot{gap:16px;padding:14px 16px;flex-wrap:wrap;margin-bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:767px){.foot{gap:16px;padding:14px 16px;flex-wrap:wrap;margin-bottom:calc(120px + env(safe-area-inset-bottom,0px))}}
 
 /* Next.js / shadcn primitives, kept on the CueCup look */
 body{font-family:var(--font-inter),Inter,system-ui,sans-serif}
@@ -386,7 +386,7 @@ transition:color .24s ease-in-out,background-color .24s ease-in-out,border-color
 .pdpg .buy > .btn{width:100%;border-radius:10px;padding:14px 16px;font-size:16px}
 .pdpg .buy > .btn.ghost{background:#fff;border:2px solid #111210;color:#111210}
 .pdpg .holdnote{color:#5f5f5f;font-size:13px;line-height:1.45;margin-top:4px}
-.pdpg .earnbox{background:#111210;color:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.pdpg .earnbox{background:#111210;color:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;margin-top:22px}
 .pdpg .earnbox p{font-size:14px;line-height:1.4;color:#fff}
 .pdpg .earnbox b:last-child{color:#d8f944}
 .pdpg .earnbox div{display:flex;gap:8px}
@@ -613,6 +613,51 @@ body:has(.authpg),#app:has(.authpg){background:#f3f3f3}
 @media(min-width:900px){
 .ordpg{grid-template-columns:240px minmax(0,1fr);align-items:start}
 .ordside{position:sticky;top:88px}
+}
+.sh .feed{margin-left:auto;border:0;background:none;padding:0;font-weight:600;font-size:13px;text-decoration:underline}
+.ends{background:#c8331c;color:#fff;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700}
+.popnote{display:none}
+.findback,.findcats,.findbar,.findlist{display:none}
+@media(min-width:768px){.mobi{display:none}}
+@media(max-width:767px){
+#sub.landing{display:none}
+.mobi{padding-top:10px}
+nav.rail.chips{display:flex;margin-top:0}
+.dtop.find{flex-wrap:nowrap;align-items:center;gap:8px;padding:10px 12px}
+.dtop.find .mb,.dtop.find .logo,.dtop.find .dl,.dtop.find .dbox,.dtop.find .sgn,.dtop.find .cartb,.dtop.find .sb{display:none}
+.dtop.find .findback{display:grid;place-items:center;width:36px;height:44px;color:#fff;font-size:32px;line-height:1;flex:none}
+.dtop.find form{flex:1 1 auto;max-width:none;min-width:0}
+.dtop.find .search{height:44px;border-radius:99px;padding:0 16px}
+#sub.catalog{display:none}
+.shop{padding-top:4px}
+.shop .side,.shop .sh,.shop .grid{display:none}
+.findcats{display:flex;margin:12px 0 0;padding:0 12px}
+.findcats .chip{border:0;background:#fff;box-shadow:0 0 0 1px #ececec}
+.findcats .chip.on{background:#111210;color:#d8f944;box-shadow:none}
+.findbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 8px}
+.findbar p{margin:0;color:#6b6b6b;font-size:14px;font-weight:600;white-space:nowrap}
+.findbar select{flex:none;border:0;background:#fff;border-radius:12px;padding:8px 28px 8px 14px;font:inherit;font-weight:700;box-shadow:0 0 0 1px #ececec}
+.findlist{display:flex;flex-direction:column;gap:10px;padding:4px 12px 20px}
+.findrow{display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px;color:#111210;box-shadow:0 1px 2px rgba(17,18,16,.04),0 8px 18px rgba(17,18,16,.05)}
+.findrow .ph{position:relative;width:92px;height:92px;flex:none;border-radius:14px;overflow:hidden;background:#f3f3f3}
+.findrow .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.findrow .v{position:absolute;left:6px;bottom:6px;display:flex;align-items:center;gap:3px;background:#111210;color:#d8f944;border-radius:99px;padding:4px 7px 4px 6px;font-size:12px;font-weight:800;line-height:1}
+.findrow .v .pl{width:9px;height:9px;display:block}
+.findrow .meta{padding:0;gap:1px;min-width:0}
+.findrow .n{font-family:var(--font-inter),Inter,system-ui,sans-serif;font-weight:600;font-size:15px;line-height:1.25;color:#111210;-webkit-line-clamp:2}
+.findrow .gotn{color:#6e6e6e;font-size:13px;font-weight:400}
+.findrow b{font-family:var(--font-space),"Space Grotesk",sans-serif;font-weight:700;font-size:20px;line-height:1;letter-spacing:-.02em;color:#111210}
+.findrow s{color:#8a8a8a;font-size:13px;font-weight:400;margin-left:6px}
+.findrow .when{font-family:var(--font-inter),Inter,system-ui,sans-serif;font-weight:600;font-size:14px;color:#111210}
+.popnote{display:block;margin:0 16px 12px;color:#5f5f5f;font-size:14px;line-height:1.45}
+nav.tab{height:64px;grid-template-columns:repeat(5,1fr);align-items:end;overflow:visible;padding:0 4px 8px}
+nav.tab a{color:#171717;font-weight:500;font-size:11px;gap:3px}
+nav.tab em{width:34px;height:30px;padding:0;border-radius:99px;display:grid;place-items:center;background:transparent;position:relative}
+nav.tab a.on em{background:#d8f944}
+nav.tab a.tabearn em{width:58px;height:58px;margin-top:-46px;border-radius:50%;background:#d8f944;color:#111;font:400 34px/1 'Space Grotesk',sans-serif;box-shadow:0 8px 18px rgba(17,18,16,.16)}
+nav.tab .nbadge{position:absolute;top:-2px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#111;color:#fff;font:700 10px/16px Inter,sans-serif;text-align:center}
+#app{padding-bottom:150px}
+#fab{bottom:124px}
 }
 
 /* Product page: the creator video pops out as a phone-sized TikTok window */

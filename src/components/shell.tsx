@@ -22,12 +22,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { count, user, toast } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const category = searchParams.get("cat") || "All";
-  const showTabs = pathname === "/" || pathname === "/search" || pathname === "/help";
-  const showFab = showTabs;
   const bare = pathname === "/signin";
   const checkout = pathname === "/checkout";
+  const showTabs = !bare && !checkout;
+  const showFab = pathname === "/" || pathname === "/search" || pathname === "/help";
   const tab =
-    pathname === "/search" ? "search" : pathname === "/cart" ? "cart" : pathname === "/help" ? "help" : "home";
+    pathname === "/search"
+      ? "discover"
+      : pathname === "/post"
+        ? "earn"
+        : pathname === "/cart"
+          ? "cart"
+          : pathname === "/orders" || pathname === "/signin"
+            ? "me"
+            : pathname === "/"
+              ? "home"
+              : "";
 
   useEffect(() => {
     const onScroll = () => document.documentElement.classList.toggle("sc", window.scrollY > 4);
@@ -47,7 +57,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div id="top">
-          <div className={bare ? "dtop bare" : checkout ? "dtop cktop" : "dtop"}>
+          <div className={bare ? "dtop bare" : checkout ? "dtop cktop" : pathname === "/search" ? "dtop find" : "dtop"}>
+            <Link className="findback" href="/" aria-label="Back">
+              ‹
+            </Link>
             {bare || checkout ? null : (
             <button
               type="button"
@@ -110,7 +123,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </div>
-        <div id="sub" className={pathname === "/search" ? "catalog" : undefined} hidden={pathname !== "/" && pathname !== "/search"}>
+        <div id="sub" className={pathname === "/" ? "landing" : pathname === "/search" ? "catalog" : undefined} hidden={pathname !== "/" && pathname !== "/search"}>
           <div className="dcats">
             {CATS.map((item) => (
               <Link
@@ -135,23 +148,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </em>
               Home
             </Link>
-            <Link href="/search" className={tab === "search" ? "on" : ""}>
+            <Link href="/search" className={tab === "discover" ? "on" : ""}>
               <em>
-                <Icon name="search" />
+                <Icon name="compass" />
               </em>
-              Search
+              Discover
+            </Link>
+            <Link href="/post" className={`tabearn${tab === "earn" ? " on" : ""}`}>
+              <em>+</em>
+              Earn
             </Link>
             <Link href="/cart" className={tab === "cart" ? "on" : ""}>
               <em>
                 <Icon name="cart" />
+                {count > 0 ? <span className="nbadge">{count}</span> : null}
               </em>
-              Cart · <span className="cc">{count}</span>
+              Cart
             </Link>
-            <Link href="/help" className={tab === "help" ? "on" : ""}>
+            <Link href={user ? "/orders" : "/signin"} className={tab === "me" ? "on" : ""}>
               <em>
-                <Icon name="chat" />
+                <Icon name="user" />
               </em>
-              Help
+              Me
             </Link>
           </nav>
         ) : null}

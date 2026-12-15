@@ -236,6 +236,30 @@ export function ProductView({ product }: { product: Product }) {
               </ul>
             </>
           ) : null}
+          <div className="earnbox">
+            <p>
+              <b>Creators:</b> earn <b>KES {commission.toLocaleString("en-KE")}</b> on every sale your video brings.
+            </p>
+            <div>
+              <Button
+                type="button"
+                className="btn ghost"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(window.location.href);
+                  } catch {
+                    /* clipboard may be blocked */
+                  }
+                  setCopied(true);
+                }}
+              >
+                {copied ? "✓ Link copied" : "Copy link"}
+              </Button>
+              <Link className="btn post" href={`/post?link=${encodeURIComponent(`/product/${product.id}`)}`}>
+                Post a video
+              </Link>
+            </div>
+          </div>
         </div>
         <aside className="buy">
           <p>
@@ -278,30 +302,6 @@ export function ProductView({ product }: { product: Product }) {
           <p className="holdnote">
             Pay by M-Pesa or on delivery. CueCup holds your money until you confirm the order arrived.
           </p>
-          <div className="earnbox">
-            <p>
-              <b>Creators:</b> earn <b>KES {commission.toLocaleString("en-KE")}</b> on every sale your video brings.
-            </p>
-            <div>
-              <Button
-                type="button"
-                className="btn ghost"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(window.location.href);
-                  } catch {
-                    /* clipboard may be blocked */
-                  }
-                  setCopied(true);
-                }}
-              >
-                {copied ? "✓ Link copied" : "Copy link"}
-              </Button>
-              <Link className="btn post" href={`/post?link=${encodeURIComponent(`/product/${product.id}`)}`}>
-                Post a video
-              </Link>
-            </div>
-          </div>
         </aside>
       </div>
     </div>
