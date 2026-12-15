@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Node server inside the Docker image. Cloudflare Tunnel proxies to it.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
