@@ -4,17 +4,17 @@ import { usePreviewAllowed } from "@/lib/preferences";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PlayMark } from "@/components/icons";
-import { CREATORS, discount, kes, PRODUCTS, type Product } from "@/lib/catalog";
+import { CREATORS, discount, kes, type Product } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 export function DealTile({ product }: { product: Product }) {
   return (
-    <Link className="deal" href={`/product/${product.id}`} data-hid={product.id}>
+    <Link className="deal" href={`/product/${product.id}`} data-hid={product.vids.length && !product.clip ? product.id : undefined}>
       <span className="ph" style={{ display: "block" }}>
         <img src={product.img} alt={product.name} />
         {product.was ? <span className="off">{discount(product)}</span> : null}
         <span className="hvbdg">
-          <PlayMark /> {product.vids.length}
+          <PlayMark /> {product.clip ? 1 : product.vids.length}
         </span>
       </span>
       <span className="meta">
@@ -30,14 +30,14 @@ export function PopularTile({ product }: { product: Product }) {
   const { lastWatched, openPeek } = useStore();
   const router = useRouter();
   const allowPreview = usePreviewAllowed();
-  const preview = product.id === 0 && allowPreview;
-  const videos = product.vids.length;
+  const preview = product.id === 0 && allowPreview && !product.clip;
+  const videos = product.clip ? 1 : product.vids.length;
 
   function onClick() {
     const hover = window.matchMedia(
       "(min-width: 768px) and (hover: hover) and (pointer: fine)",
     ).matches;
-    if (hover) {
+    if (hover || !videos) {
       router.push(`/product/${product.id}`);
       return;
     }
@@ -49,7 +49,7 @@ export function PopularTile({ product }: { product: Product }) {
       type="button"
       className="deal ptile"
       data-peek={product.id}
-      data-hid={product.id}
+      data-hid={product.vids.length && !product.clip ? product.id : undefined}
       aria-label={`Watch the video for ${product.name}`}
       onClick={onClick}
       style={{
@@ -75,9 +75,9 @@ export function PopularTile({ product }: { product: Product }) {
             <i />
           </span>
         ) : null}
-        <span className="bdg">
+        {videos > 0 && <span className="bdg">
           <PlayMark /> {preview ? "Preview · tap to watch" : `${videos} video${videos === 1 ? "" : "s"}`}
-        </span>
+        </span>}
         {lastWatched === product.id ? <span className="lw">Last watched</span> : null}
       </span>
       <span className="meta">
@@ -105,10 +105,11 @@ export function ClipButton({
   title?: string;
   label: string;
 }) {
+  const { products: PRODUCTS } = useStore();
   const { openPeek } = useStore();
   const product = PRODUCTS.find((item) => item.id === productId);
   if (!product) return null;
-  const creator = CREATORS[product.vids[video] ?? product.vids[0]];
+  const creator = product.clip ? { img: product.img, h: product.by, v: "Video" } : CREATORS[product.vids[video] ?? product.vids[0]];
 
   return (
     <button

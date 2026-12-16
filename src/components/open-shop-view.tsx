@@ -55,6 +55,7 @@ export function OpenShopView() {
         }}
       >
         <h1>Open your shop</h1>
+        <Link className="textlink" href="/shop/products">Already selling? Add a product</Link> <Link className="textlink" href="/shop/orders">Manage orders</Link>
         <p className="lead">Get more sales</p>
         <label htmlFor="shop-name">Shop name</label>
         <input

@@ -1,3 +1,5 @@
+import { readCatalog } from "@/lib/database";
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { Suspense } from "react";
@@ -26,12 +28,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${space.variable}`}>
       <body>
-        <StoreProvider>
+        <Suspense fallback={<div className="empty">Loading CueCup...</div>}>
+        <Catalog>
           <Suspense fallback={<div className="empty">Loading CueCup…</div>}>
             <Shell>{children}</Shell>
           </Suspense>
-        </StoreProvider>
+        </Catalog>
+        </Suspense>
       </body>
     </html>
   );
+}
+
+async function Catalog({ children }: { children: React.ReactNode }) {
+  await connection();
+  return <StoreProvider products={readCatalog()}>{children}</StoreProvider>;
 }

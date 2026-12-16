@@ -5,7 +5,7 @@ import { Icon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import Link from "next/link";
-import { arrivalWindow, kes, PRODUCTS } from "@/lib/catalog";
+import { arrivalWindow, kes } from "@/lib/catalog";
 import { useStore, type Order } from "@/lib/store";
 
 function nationalDigits(raw: string) {
@@ -20,8 +20,7 @@ function localLine(digits: string) {
   return `0${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 9)}`;
 }
 
-function lineTitle(id: number) {
-  const product = PRODUCTS[id];
+function lineTitle(product: import("@/lib/catalog").Product) {
   if (!product) return "Item";
   if (product.id === 0 && product.colors?.[0]) return `${product.name} · ${product.colors[0][0]}`;
   return product.name;
@@ -34,6 +33,7 @@ export function CheckoutView() {
 }
 
 function CheckoutForm({ mobile }: { mobile: boolean }) {
+  const { products: PRODUCTS } = useStore();
   const store = useStore();
   const router = useRouter();
   const [phoneDigits, setPhoneDigits] = useState(() => nationalDigits(store.user?.phone || store.draft.phone || ""));
@@ -49,6 +49,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
   const [previous, setPrevious] = useState<typeof store.draft | null>(null);
   const [directions, setDirections] = useState(store.draft.note || "");
   const [error, setError] = useState("");
+  const [placing, setPlacing] = useState(false);
   const [receipt, setReceipt] = useState<Order | null>(null);
 
   useEffect(() => {
@@ -133,8 +134,8 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
     setEditing(true);
   }
 
-  function place() {
-    if (phase !== "verified" || receipt) return;
+  async function place() {
+    if (placing || phase !== "verified" || receipt) return;
     if (!name.trim() || !area.trim() || !street.trim()) {
       setError("Add your name, area and street.");
       return;
@@ -153,7 +154,10 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
       mp: mpesa ? localLine(paymentDigits) : shownPhone,
     };
     store.setDraft(details);
-    const next = store.placeOrder(details);
+    setPlacing(true);
+    const next = await store.placeOrder(details).catch(() => null);
+    setPlacing(false);
+    if (!next) setError("Could not place your order. Refresh and check the total before retrying.");
     if (next) {
       setReceipt(next);
       if (mobile) router.replace("/placed");
@@ -175,7 +179,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
         <input className="f" id="ck-street" value={street} onChange={(event) => setStreet(event.target.value)} />
       </div>
       <div>
-        <label htmlFor="ck-note">Directions for the rider</label>
+        <label htmlFor="ck-note">Delivery instructions</label>
         <input className="f" id="ck-note" value={directions} onChange={(event) => setDirections(event.target.value)} />
       </div>
     </div>
@@ -195,7 +199,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
                 </p>
               ) : phase === "code" ? (
                 <>
-                  <p className="hint">Enter the 6-digit code sent to {shownPhone}</p>
+                  <p className="hint">Demo checkout for {shownPhone}. Enter any six digits. No SMS is sent.</p>
                   <div className="phoneact">
                     <input
                       className="f codein"
@@ -237,7 +241,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
                       }}
                     />
                     <button type="button" className="sendcode" onClick={sendCode}>
-                      Send code
+                      Continue
                     </button>
                   </div>
                 </>
@@ -257,7 +261,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
                 {!receipt && <button type="button" onClick={() => editAddress(false)}>Change</button>}
                 <b>{name}</b> · {shownPhone}
                 <div>{area}, {street}</div>
-                {directions && <p>Rider note: {directions}</p>}
+                {directions && <p>Delivery note: {directions}</p>}
               </div>
               {!receipt && <button type="button" className="add-address" onClick={() => editAddress(true)}>+ Add a new address</button>}
             </>
@@ -293,7 +297,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
           <div className="pays">
             <button type="button" aria-pressed={mpesa} className={mpesa ? "on" : ""} onClick={() => { store.setPay("M-Pesa"); setError(""); }} disabled={!!receipt}>
               <b>M-Pesa</b>
-              <small>{mobile ? "Simulate an M-Pesa payment. No money will be collected." : "A payment prompt pops up on your phone"}</small>
+              <small>Pay by M-Pesa when your order arrives.</small>
             </button>
             {mobile && mpesa && (
               <div className="mp-line">
@@ -307,7 +311,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
             )}
             <button type="button" aria-pressed={!mpesa} className={mpesa ? "" : "on"} onClick={() => { store.setPay("Cash"); setError(""); }} disabled={!!receipt}>
               <b>Pay on delivery</b>
-              <small>{mobile ? "Pay the rider by cash or M-Pesa when your order arrives." : "Cash or M-Pesa to the rider"}</small>
+              <small>{mobile ? "Pay in cash when your order arrives." : "Cash on arrival"}</small>
             </button>
           </div>
         </section>
@@ -323,7 +327,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
               <div className="sumline" key={line.id}>
                 <img src={product.img} alt="" />
                 <div>
-                  <b>{lineTitle(line.id)}</b>
+                  <b>{lineTitle(product)}</b>
                   <span>Qty {line.qty}{mobile && product.shop && " · " + product.shop}</span>
                 </div>
                 <b className="amt">{kes(product.price * line.qty)}</b>
@@ -342,20 +346,20 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
             <span>{mobile ? "Order total" : "Total"}</span>
             <b>{kes(total)}</b>
           </div>
-          {mobile && <p className="hold">Your money stays with CueCup until you confirm the order arrived. Questions? <Link href="/help">WhatsApp us</Link></p>}
+          {mobile && <p className="hold">Pay the shop when your order arrives. Questions? <Link href="/help">WhatsApp us</Link></p>}
           <div className={receipt ? "" : "checkout-action"}>
             {!receipt && error && <p className="autherr" role="alert">{error}</p>}
             {receipt ? (
               <div className="placedbox">
                 <b>Order #{receipt.id} placed</b>
-                <p>{receipt.pay === "Cash" ? "Pay the rider when it arrives." : "Confirm the M-Pesa prompt on your phone."}</p>
+                <p>{receipt.pay === "Cash" ? "Pay on arrival." : "Pay by M-Pesa on arrival."}</p>
                 <Link className="btn" href="/orders">
                   Track your order
                 </Link>
               </div>
             ) : canPlace ? (
-              <button type="button" className="btn" onClick={place}>
-                {mpesa ? "Pay " + kes(total) + " with M-Pesa" : "Place order, pay on delivery"}
+              <button type="button" className="btn" disabled={placing} onClick={place}>
+                {mpesa ? "Place order, pay " + kes(total) + " on arrival" : "Place order, pay on delivery"}
               </button>
             ) : (
               <button type="button" className="btn wait" disabled>
@@ -363,7 +367,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
               </button>
             )}
           </div>
-          {!mobile && !receipt && <p className="hold">CueCup holds your money until you confirm the order arrived.</p>}
+          {!mobile && !receipt && <p className="hold">Pay the shop when your order arrives.</p>}
         </div>
       </aside>
     </div>

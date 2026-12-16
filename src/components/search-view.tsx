@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PlayMark } from "@/components/icons";
 import { DealTile } from "@/components/product-bits";
-import { CATS, kes, PRODUCTS, type Product } from "@/lib/catalog";
+import { CATS, kes, type Product } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 const SORTS = [
@@ -20,6 +20,7 @@ function boughtCount(product: Product) {
 }
 
 export function SearchView() {
+  const { products: PRODUCTS } = useStore();
   const params = useSearchParams();
   const router = useRouter();
   const { query } = useStore();
@@ -128,7 +129,7 @@ export function SearchView() {
                       <img src={product.img} alt="" />
                       <span className="v">
                         <PlayMark />
-                        {product.vids.length}
+                        {product.clip ? 1 : product.vids.length}
                       </span>
                     </span>
                     <span className="meta">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ClipPlayer } from "./clip-player";
 import { useRouter } from "next/navigation";
 import {
   Dialog,
@@ -10,15 +11,16 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Icon, PlayMark } from "@/components/icons";
-import { CREATORS, kes, PRODUCTS } from "@/lib/catalog";
+import { CREATORS, kes } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 export function PeekDialog() {
+  const { products: PRODUCTS } = useStore();
   const store = useStore();
   const router = useRouter();
   const touch = useRef({ x: 0, y: 0 });
   const product = PRODUCTS[store.peek.productId] ?? PRODUCTS[0];
-  const videoCount = product.vids.length;
+  const videoCount = product.clip ? 1 : product.vids.length;
   const videoIndex = store.peek.video % videoCount;
   const creator = CREATORS[product.vids[videoIndex]];
 
@@ -33,8 +35,9 @@ export function PeekDialog() {
   });
 
   function goProduct(delta: number) {
-    const next = Math.max(0, Math.min(PRODUCTS.length - 1, store.peek.productId + delta));
-    store.setPeekProduct(next);
+    let next = store.peek.productId + delta;
+    while (PRODUCTS[next] && !PRODUCTS[next].clip && !PRODUCTS[next].vids.length) next += delta;
+    if (PRODUCTS[next]) store.setPeekProduct(next);
   }
 
   function goVideo(delta: number) {
@@ -79,6 +82,7 @@ export function PeekDialog() {
           <div className="pkw">
             <div className="pkc">
               <div className="pkv">
+                {product.clip ? <ClipPlayer product={product} /> : creator && <>
                 <img src={creator.img} alt={`Video by ${creator.h} for ${product.name}`} />
                 <div className="bars">
                   {product.vids.map((_, index) => (
@@ -108,6 +112,7 @@ export function PeekDialog() {
                     {store.soundOn ? " Sound on" : " Sound off"}
                   </button>
                 </div>
+                </>}
               </div>
               <div className="pki">
                 <img src={product.img} alt="" />
@@ -121,13 +126,9 @@ export function PeekDialog() {
                 <Button
                   type="button"
                   className="btn"
-                  onClick={(event) => {
-                    store.addToCart(product.id, 1);
-                    event.currentTarget.textContent = "Added ✓";
-                    event.currentTarget.style.background = "#e3f1e8";
-                  }}
+                  onClick={() => store.addToCart(product.id, 1)}
                 >
-                  Add to cart
+                  {store.cart[product.id] ? "Added \u2713" : "Add to cart"}
                 </Button>
                 <Button
                   type="button"

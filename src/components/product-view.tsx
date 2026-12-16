@@ -5,21 +5,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon, PlayMark } from "@/components/icons";
+import { ClipPlayer } from "./clip-player";
 import { DealTile } from "@/components/product-bits";
 import {
   arrivalWindow,
   discount,
   CREATORS,
   kes,
-  PRODUCTS,
   VIDEO_TITLES,
   type Product,
 } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 export function ProductView({ product }: { product: Product }) {
+  const { products: PRODUCTS } = useStore();
   const router = useRouter();
-  const { addToCart, soundOn, toggleSound } = useStore();
+  const { cart, addToCart, soundOn, toggleSound } = useStore();
   const [mediaIndex, setMediaIndex] = useState<number | null>(null);
   const [small, setSmall] = useState(false);
   useEffect(() => {
@@ -39,7 +40,7 @@ export function ProductView({ product }: { product: Product }) {
     { src: product.img, video: false, handle: "", id: "" },
     ...product.vids.map((id) => ({ src: CREATORS[id].img, video: true, handle: CREATORS[id].h, id })),
   ];
-  const selected = Math.min(mediaIndex ?? (small ? 1 : 0), media.length - 1);
+  const selected = Math.min(mediaIndex ?? (small && !product.clip ? 1 : 0), media.length - 1);
   const current = media[selected];
   const colors = product.colors;
   const commission = Math.round(product.price * 0.12);
@@ -48,7 +49,7 @@ export function ProductView({ product }: { product: Product }) {
     const mediaQuery = window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)");
     let timer = 0;
     function onOver(event: MouseEvent) {
-      if (!mediaQuery.matches) return;
+      if (!mediaQuery.matches || !product.vids.length || product.clip) return;
       const target = event.target as HTMLElement;
       const thumb = target.closest<HTMLElement>(".th [data-pm]");
       const gallery = target.closest(".gm");
@@ -81,10 +82,9 @@ export function ProductView({ product }: { product: Product }) {
       document.removeEventListener("mouseover", onOver);
       window.clearTimeout(timer);
     };
-  }, [selected, pinned, playing, product.vids.length]);
+  }, [selected, pinned, playing, product.clip, product.vids.length]);
 
   const creator = CREATORS[product.vids[video] ?? product.vids[0]];
-  const also = PRODUCTS.filter((item) => item.id !== product.id && item.vids.includes(product.vids[video]));
 
   return (
     <div className="page pdpg">
@@ -92,11 +92,15 @@ export function ProductView({ product }: { product: Product }) {
         ← Back
       </Link>
       <div className="pdp">
-        <div className="gal">
+        <div className={product.clip ? "gal has-clip" : "gal"}>
           <nav className="photo-tools">
             <Link href="/" aria-label="Back to home">‹</Link>
             <Link href="/cart" aria-label="Cart"><Icon name="cart" size={20} /></Link>
           </nav>
+          {product.clip && <div className="uploaded-video">
+            <ClipPlayer product={product} />
+            <p>{product.clip.caption}</p>
+          </div>}
           <div className="gcard">
           <div className={`gm${playing ? "" : ""}`}>
             <img
@@ -114,11 +118,11 @@ export function ProductView({ product }: { product: Product }) {
                 </button>
               </>
             ) : (
-              <span className="vcnt">
+              <span className="vcnt" hidden={!!product.clip || !product.vids.length}>
                 <PlayMark /> {product.vids.length} creator video{product.vids.length === 1 ? "" : "s"}
               </span>
             )}
-            {playing ? (
+            {playing && creator ? (
               <div className="gmv">
                 <img src={creator.img} alt={`Video by ${creator.h} showing ${product.name}`} />
                 <button type="button" className="gmx" aria-label="Close video" onClick={() => { setPlaying(false); setPinned(false); }}>
@@ -164,19 +168,6 @@ export function ProductView({ product }: { product: Product }) {
                       video {video + 1} of {product.vids.length} · from {product.ts[video]}
                     </small>
                   </span>
-                  {also.length ? (
-                    <div className="gma">
-                      {also.map((item) => (
-                        <Link key={item.id} href={`/product/${item.id}`}>
-                          <img src={item.img} alt="" />
-                          <span>
-                            {item.name.split(",")[0]}
-                            <b>{kes(item.price)}</b>
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
-                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -214,8 +205,8 @@ export function ProductView({ product }: { product: Product }) {
         </div>
         <div className="pinfo">
           <p className="soldby">
-            <Link href="/search">Visit the {product.shop || "CueCup"} shop</Link>
-            <span> · ✓ Verified</span>
+            <Link href="/search">Sold by {product.shop || "CueCup"}</Link>
+
           </p>
           <h1>{product.name}</h1>
           <div className="pp2">
@@ -245,7 +236,7 @@ export function ProductView({ product }: { product: Product }) {
           {small && <>
             <div className="delivery-panel">
               <p><Icon name="truck" /> Delivery to Nairobi · {arrivalWindow()}</p>
-              <p><Icon name="shield" /> CueCup holds your money until you confirm the order arrived.</p>
+              <p><Icon name="shield" /> Confirm payment after delivery.</p>
               <div className="row">
                 Quantity
                 <button disabled={quantity === 1} onClick={() => setQuantity(quantity - 1)} aria-label="Decrease quantity">−</button>
@@ -348,15 +339,12 @@ export function ProductView({ product }: { product: Product }) {
           <Button
             type="button"
             className="btn ghost"
-            onClick={(event) => {
-              addToCart(product.id, quantity);
-              event.currentTarget.textContent = "Added ✓";
-            }}
+            onClick={() => addToCart(product.id, quantity)}
           >
-            Add to cart
+            {cart[product.id] ? "Added \u2713" : "Add to cart"}
           </Button>
           <p className="holdnote">
-            Pay by M-Pesa or on delivery. CueCup holds your money until you confirm the order arrived.
+            Pay by M-Pesa or cash on delivery. Confirm payment after delivery.
           </p>
         </aside>
       </div>

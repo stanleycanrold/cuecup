@@ -1,6 +1,6 @@
 # CueCup on a Node server, reached through a Cloudflare Tunnel.
 #
-# 1. Put TUNNEL_TOKEN in .env here, or in the parent CueCup folder.
+# 1. Put TUNNEL_TOKEN in .env here, or specify --env-file ../.env.
 # 2. In the tunnel, set the public hostname service to http://web:3000
 # 3. docker compose --profile tunnel up -d --build
 #
@@ -15,6 +15,18 @@ services:
       NODE_ENV: production
       PORT: "3000"
       HOSTNAME: 0.0.0.0
+      CUECUP_DATA: /app/data
+      CUECUP_ORDERS_KEY: "${CUECUP_ORDERS_KEY:-}"
+      CUECUP_PUBLISH_KEY: "${CUECUP_PUBLISH_KEY:-}"
+      CUECUP_MEDIA: "${CUECUP_MEDIA:-}"
+      BUNNY_STORAGE_HOST: "${BUNNY_STORAGE_HOST:-}"
+      BUNNY_STORAGE_ZONE: "${BUNNY_STORAGE_ZONE:-}"
+      BUNNY_STORAGE_KEY: "${BUNNY_STORAGE_KEY:-}"
+      BUNNY_CDN_URL: "${BUNNY_CDN_URL:-}"
+      BUNNY_STREAM_LIBRARY: "${BUNNY_STREAM_LIBRARY:-}"
+      BUNNY_STREAM_KEY: "${BUNNY_STREAM_KEY:-}"
+    volumes:
+      - cuecup-data:/app/data
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:
@@ -35,11 +47,11 @@ services:
     profiles: ["tunnel"]
     restart: unless-stopped
     command: tunnel --no-autoupdate run
-    env_file:
-      - path: .env
-        required: false
-      - path: ../.env
-        required: false
+    environment:
+      TUNNEL_TOKEN: "${TUNNEL_TOKEN:-}"
     depends_on:
       web:
         condition: service_healthy
+
+volumes:
+  cuecup-data:

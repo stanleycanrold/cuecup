@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { ClipButton, DealTile, PopularTile } from "@/components/product-bits";
-import { CATS, PRODUCTS, searchHref } from "@/lib/catalog";
+import { PRODUCTS as seed } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
-const WATCH = [
+const samples = [
   { id: 0, title: "Headphones" },
   { id: 2, title: "Rose serum" },
   { id: 1, title: "Sneakers" },
@@ -14,26 +14,22 @@ const WATCH = [
 ];
 
 export function HomeView() {
+  const { products: PRODUCTS } = useStore();
   const { openPeek } = useStore();
+  const WATCH = [...PRODUCTS.filter(p => p.clip).reverse().map(p => ({ id: p.id, title: p.name })), ...samples.filter(p => !PRODUCTS[p.id].clip)];
   const deals = [6, 7, 8, 0, 1].map((id) => PRODUCTS[id]).filter((product) => product?.was);
 
   return (
     <>
       <div className="mobi">
-      <nav className="rail chips">
-        {CATS.map((category) => (
-          <Link key={category} className={`chip ${category === "All" ? "on" : ""}`} href={searchHref(category)}>
-            {category}
-          </Link>
-        ))}
-      </nav>
+
       <div className="trust">
         <div>
           <b>
             <Icon name="shield" size={15} />
-            Money held
+            Pay on delivery
           </b>
-          <span>until your order arrives</span>
+          <span>when your order arrives</span>
         </div>
         <div>
           <b>
@@ -91,7 +87,7 @@ export function HomeView() {
           the list.
         </p>
         <div className="grid pop">
-          {PRODUCTS.slice(0, 6).map((product) => (
+          {[...PRODUCTS.slice(seed.length).reverse(), ...PRODUCTS.slice(0, 6)].map((product) => (
             <PopularTile key={product.id} product={product} />
           ))}
         </div>

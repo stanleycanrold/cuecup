@@ -3,60 +3,34 @@
 import Link from "next/link";
 import { usePreference } from "@/lib/preferences";
 import { useState } from "react";
-import { Icon } from "@/components/icons";
-import { arrivalWindow, kes, PRODUCTS } from "@/lib/catalog";
+import { stages } from "@/lib/orders";
+import { arrivalWindow, kes } from "@/lib/catalog";
 import { type Order, useStore } from "@/lib/store";
 
 export function MobileReceipt({ order }: { order: Order }) {
+  const { products: PRODUCTS } = useStore();
   const { markPaid } = useStore();
-  const [resent, setResent] = useState(false);
-  const cash = order.pay === "Cash";
-  const waiting = !cash && !order.paid;
+  const stage = order.stage ?? (order.paid ? 4 : 0);
   const count = order.items.reduce((sum, item) => sum + item.n, 0);
   const shops = new Set(order.items.map(item => PRODUCTS[item.i]?.shop || "CueCup")).size;
-  const steps = [
-    ["Order placed", order.time],
-    waiting ? ["Waiting for payment", "Simulate the M-Pesa payment"]
-      : cash ? ["Pay on delivery", "Cash or M-Pesa on arrival"]
-      : ["Demo payment complete", "No money was collected"],
-    ["Shop packs and ships", "Follow progress in My orders"],
-    ["Delivered, you confirm", "Then the shop and creator get paid"],
-  ];
-
   return (
     <div className="mobile-receipt">
       <div className="receipt-banner">
-        <div>{waiting ? <Icon name="phone" size={26} /> : "✓"}</div>
-        <h1>{waiting ? "Check your phone to pay" : cash ? "Order placed" : "Demo payment complete"}</h1>
-        {waiting ? (
-          <p>Demo M-Pesa prompt for <b>{order.phone}</b> · {kes(order.total)}. No prompt was sent.</p>
-        ) : (
-          <p>{kes(order.total)} · {cash ? "Pay on delivery" : "M-Pesa"} · Demo only. No payment or delivery will take place.</p>
-        )}
+        <h1>{stages[stage]}</h1>
+        <p>{kes(order.total)} / {order.pay} {order.paid ? "recorded" : "on delivery"}</p>
       </div>
-      {waiting && (
-        <section className="receipt-panel">
-          <b>Didn’t get the prompt?</b>
-          <p role="status">
-            {resent ? "Resend simulated. No prompt was sent." : "This is a simulation."} Don’t send money or enter a PIN.
-            Use “I’ve paid” to simulate paying {kes(order.total)} for order <b>#{order.id}</b>.
-          </p>
-          <div className="receipt-actions">
-            <button className="btn" onClick={markPaid}>I’ve paid</button>
-            <button className="btn" onClick={() => setResent(true)} disabled={resent}>
-              {resent ? "Simulated" : "Resend prompt"}
-            </button>
-          </div>
-        </section>
-      )}
+      {stage === 3 && <section className="receipt-panel">
+        <p>Confirm only after paying the shop. This button records your payment status.</p>
+        <button className="btn" onClick={markPaid}>Mark as paid</button>
+      </section>}
       <section className="receipt-panel">
         <div className="receipt-number">
           <b>Order #{order.id}</b><span>Arrives {order.arrival || arrivalWindow()}</span>
         </div>
         <ol className="receipt-steps">
-          {steps.map(([title, detail], index) => (
-            <li key={title} className={index === 0 || (order.paid && index === 1) ? "complete" : ""}>
-              <b>{title}</b><span>{detail}</span>
+          {stages.map((title, index) => (
+            <li key={title} className={index <= stage ? "complete" : ""}>
+              <b>{title}</b>
             </li>
           ))}
         </ol>
@@ -87,6 +61,7 @@ const pastItems: PastItem[] = [
 ];
 
 function Item({ id, qty, title }: { id: number; qty: number; title?: string }) {
+  const { products: PRODUCTS } = useStore();
   const product = PRODUCTS[id];
   return (
     <Link className="shipment-item" href={`/product/${id}`}>
@@ -96,26 +71,27 @@ function Item({ id, qty, title }: { id: number; qty: number; title?: string }) {
   );
 }
 
-function LatestOrder({ order }: { order: Order }) {
-  const pending = !order.paid && order.pay === "M-Pesa";
+export function LatestOrder({ order }: { order: Order }) {
+  const stage = order.stage ?? (order.paid ? 4 : 0);
   return (
     <article className="shipment">
       <div className="shipment-meta">
         <span>ORDER #{order.id} · {order.time}</span>
-        <span>{kes(order.total)} · {order.pay === "Cash" ? "Pay on delivery" : pending ? "M-Pesa pending" : "Demo paid"}</span>
+        <span>{kes(order.total)} · {order.paid ? "Marked paid" : "Pay on delivery"}</span>
       </div>
       <div className="shipment-body">
-        <h2>{pending ? "Waiting for payment" : "Order placed"}</h2>
-        <p>Demo order · {order.addr}</p>
-        <div className="shipment-progress"><i style={{ width: "25%" }} /></div>
+        <h2>{stages[stage]}</h2>
+        <p>Delivery · {order.addr}</p>
+        <div className="shipment-progress"><i style={{ width: (stage + 1) * 20 + "%" }} /></div>
         {order.items.map(item => <Item key={item.i} id={item.i} qty={item.n} />)}
-        <Link href="/placed" className="btn">{pending ? "View demo payment" : "View order"}</Link>
+        <Link href="/placed" className="btn">{stage === 3 ? "Confirm payment" : "View order"}</Link>
       </div>
     </article>
   );
 }
 
 export function MobileOrders() {
+  const { products: PRODUCTS } = useStore();
   const { order, showToast } = useStore();
   const [alerts] = usePreference("cc-order-alerts", true);
   const [past, setPast] = useState(false);

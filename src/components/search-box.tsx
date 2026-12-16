@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Icon } from "@/components/icons";
-import { kes, PRODUCTS } from "@/lib/catalog";
+import { CATS, kes } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 export function SearchBox({ variant }: { variant: "header" | "page" }) {
+  const { products: PRODUCTS } = useStore();
   const { query, setQuery } = useStore();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -18,7 +19,12 @@ export function SearchBox({ variant }: { variant: "header" | "page" }) {
   const [active, setActive] = useState(-1);
   const [box, setBox] = useState({ left: 8, top: 0, width: 300 });
 
-  const matches = PRODUCTS.filter(
+  const category = searchParams.get("cat") || "All";
+  const params = new URLSearchParams();
+  if (category !== "All") params.set("cat", category);
+  if (query.trim() || urlQuery) params.set("q", query.trim() || urlQuery);
+  const results = "/search?" + params.toString();
+  const matches = PRODUCTS.filter(p => category === "All" || p.cat === category).filter(
     (product) =>
       product.name.toLowerCase().includes(query.trim().toLowerCase()) ||
       product.cat.toLowerCase().includes(query.trim().toLowerCase()),
@@ -57,13 +63,22 @@ export function SearchBox({ variant }: { variant: "header" | "page" }) {
   const options = [
     ...matches.map((product) => ({ href: `/product/${product.id}`, all: false, product })),
     ...(matches.length
-      ? [{ href: `/search?q=${encodeURIComponent(query.trim())}`, all: true, product: null }]
+      ? [{ href: results, all: true, product: null }]
       : []),
   ];
 
   return (
     <>
-      <label className="search">
+      <div className="search">
+        <select aria-label="Search category" className="search-category" value={category}
+          onChange={event => {
+            if (event.target.value === "All") params.delete("cat");
+            else params.set("cat", event.target.value);
+            setOpen(false);
+            router.push("/search?" + params.toString());
+          }}>
+          {CATS.map(cat => <option key={cat}>{cat}</option>)}
+        </select>
         {variant === "header" && !onSearchPage && <span className="home-search-icon"><Icon name="search" size={18} /></span>}
         {variant === "page" || onSearchPage ? (
           <span>
@@ -115,18 +130,18 @@ export function SearchBox({ variant }: { variant: "header" | "page" }) {
                 return;
               }
               setOpen(false);
-              router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+              router.push(results);
             } else if (event.key === "Escape") {
               setOpen(false);
             }
           }}
         />
         {variant === "header" ? (
-          <a className="sb" href="/search" aria-label="Search">
+          <a className="sb" href={results} aria-label="Search">
             <Icon name="search" />
           </a>
         ) : null}
-      </label>
+      </div>
       {open ? (
         <div
           id="sg"
@@ -157,7 +172,7 @@ export function SearchBox({ variant }: { variant: "header" | "page" }) {
                 className={`all${active === matches.length ? " on" : ""}`}
                 aria-selected={active === matches.length}
                 id="sgall"
-                href={`/search?q=${encodeURIComponent(query.trim())}`}
+                href={results}
               >
                 See all results for “{query.trim()}”
               </a>

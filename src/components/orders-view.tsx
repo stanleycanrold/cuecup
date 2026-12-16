@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MobileOrders } from "@/components/mobile-orders";
+import { LatestOrder, MobileOrders } from "@/components/mobile-orders";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -136,7 +136,7 @@ function OrderCard({ order, got, onReceived }: { order: Past; got?: boolean; onR
 
 export function OrdersView() {
   const mobile = useMobileLayout();
-  const { user, signOut } = useStore();
+  const { user, signOut, order } = useStore();
   const router = useRouter();
   const [tab, setTab] = useState<"orders" | "earnings">("orders");
   const [received, setReceived] = useState<string[]>([]);
@@ -183,6 +183,7 @@ export function OrdersView() {
         ) : (
           <>
             <h1>Your orders</h1>
+            {order && <LatestOrder order={order} />}
             {HISTORY.map((item) => (
               <OrderCard
                 key={item.id}

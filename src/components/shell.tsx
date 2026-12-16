@@ -132,19 +132,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </div>
-        <div id="sub" className={pathname === "/" ? "landing" : pathname === "/search" ? "catalog" : undefined} hidden={pathname !== "/" && pathname !== "/search"}>
-          <div className="dcats">
-            {CATS.map((item) => (
-              <Link
-                key={item}
-                className={pathname === "/search" && category === item ? "on" : ""}
-                href={searchHref(item)}
-              >
-                {item}
-              </Link>
-            ))}
-          </div>
-        </div>
       <div id="app">
         <div key={pathname} className="view-in">
           {children}

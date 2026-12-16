@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { PRODUCTS } from "@/lib/catalog";
 import { usePreference } from "@/lib/preferences";
+import { stages } from "@/lib/orders";
 import { useStore } from "@/lib/store";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 
@@ -34,6 +34,7 @@ function Toggle({ title, note, checked, change }: {
 }
 
 export function ProfileView() {
+  const { products: PRODUCTS } = useStore();
   const { user, signOut, draft, setDraft, order, showToast } = useStore();
   const router = useRouter();
   const mobile = useMobileLayout();
@@ -51,7 +52,7 @@ export function ProfileView() {
   const latest = user ? order : null;
   const product = PRODUCTS[latest?.items[0]?.i ?? (received ? 2 : 0)];
   const pending = latest?.pay === "M-Pesa" && !latest.paid;
-  const status = latest
+  const status = latest?.stage != null ? stages[latest.stage] : latest
     ? pending ? t("Waiting for payment", "Inasubiri malipo") : t("Order placed", "Agizo limepokelewa")
     : received ? t("Being packed", "Inafungashwa") : t("Arriving today, 2–5 pm", "Inafika leo, saa 8–11 alasiri");
   const address = draft.addr;

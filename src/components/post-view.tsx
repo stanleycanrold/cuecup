@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { kes, productById, type Product } from "@/lib/catalog";
+import { publish } from "@/lib/publish";
+import { kes, type Product } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
-function productFromLink(raw: string) {
+function productFromLink(raw: string, products: Product[]) {
   const match = raw.trim().match(/\/product\/(\d+)/);
   if (!match) return null;
-  return productById(Number(match[1])) ?? null;
+  return products[Number(match[1])] ?? null;
 }
 
 function clock(seconds: number) {
@@ -23,34 +24,48 @@ function nameSlug(name: string | undefined) {
   return first.toLowerCase().replace(/[^a-z0-9]/g, "") || "you";
 }
 
-function clipCode(product: Product, seconds: number) {
-  const lower = product.name.toLowerCase();
-  const word = lower.includes("headphone")
-    ? "hp"
-    : (lower.match(/[a-z]{3,}/g)?.[0]?.slice(0, 2) ?? "cl");
-  return `${word}${Math.max(1, Math.round(seconds))}`;
-}
-
 export function PostView({ initialLink = "" }: { initialLink?: string }) {
-  const { user } = useStore();
+  const { user, products } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState(initialLink);
-  const [product, setProduct] = useState<Product | null>(null);
+  const [product, setProduct] = useState<Product | null>(() => productFromLink(initialLink, products));
   const [caption, setCaption] = useState("");
   const [videoName, setVideoName] = useState("");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
   const [posted, setPosted] = useState(false);
   const [videoCopied, setVideoCopied] = useState(false);
-  const [profileCopied, setProfileCopied] = useState(false);
-  const ready = Boolean(product && videoName);
+  const [file, setFile] = useState<File>();
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ready = Boolean(product && videoName && file && key && !busy);
+
+  async function submit() {
+    if (!file || !product || !ready) return;
+    if (product.clip && !window.confirm("Replace the current video for this product?")) return;
+    setBusy(true);
+    setError("");
+    const form = new FormData();
+    form.set("product", String(product.id));
+    form.set("file", file);
+    form.set("caption", caption);
+    form.set("by", slug);
+    if (product.clip) form.set("replace", product.clip.url);
+    try {
+      await publish(form, key);
+      setPosted(true);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const slug = nameSlug(user?.name);
-  const videoLink = product ? `cuecup.co/v/${slug}-${clipCode(product, seconds)}` : "";
-  const profileLink = `cuecup.co/${slug}`;
+  const videoLink = posted && product ? window.location.origin + "/product/" + product.id : "";
 
   function useLink() {
-    const next = productFromLink(link);
+    const next = productFromLink(link, products);
     if (!next) {
       setProduct(null);
       setError("Paste a CueCup product link.");
@@ -62,6 +77,12 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
 
   function chooseVideo(file: File | undefined) {
     if (!file) return;
+    setVideoName("");
+    setFile(undefined);
+    if (file.type !== "video/mp4" || file.size > 64 * 1024 * 1024) {
+      setError("Choose an MP4 up to 64 MB.");
+      return;
+    }
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.preload = "metadata";
@@ -77,6 +98,7 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
         setError("Choose a video up to 60 seconds.");
         return;
       }
+      setFile(file);
       setVideoName(file.name);
       setSeconds(duration);
       setError("");
@@ -106,9 +128,8 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
     video.src = url;
   }
 
-  function copy(which: "video" | "profile", value: string) {
-    if (which === "video") setVideoCopied(true);
-    else setProfileCopied(true);
+  function copy(value: string) {
+    setVideoCopied(true);
     navigator.clipboard.writeText(value).catch(() => {
       /* clipboard may be blocked */
     });
@@ -123,7 +144,6 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
     setError("");
     setPosted(false);
     setVideoCopied(false);
-    setProfileCopied(false);
   }
 
   if (posted && product) {
@@ -131,27 +151,17 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
       <div className="page postpg">
         <section className="postedcard">
           <h1>Posted!</h1>
-          <p className="lead">It goes live after a quick check.</p>
+          <p className="lead">Playback may take a few minutes while the video processes.</p>
+          <a className="textlink" href={videoLink}>View product</a>
           <label htmlFor="video-link">This video&apos;s link</label>
           <div className="copyrow">
             <input className="f" id="video-link" readOnly value={videoLink} />
             <button
               type="button"
               className={`copy lime${videoCopied ? " done" : ""}`}
-              onClick={() => copy("video", videoLink)}
+              onClick={() => copy(videoLink)}
             >
               {videoCopied ? "✓ Copied" : "Copy link"}
-            </button>
-          </div>
-          <label htmlFor="profile-link">Your profile link</label>
-          <div className="copyrow">
-            <input className="f" id="profile-link" readOnly value={profileLink} />
-            <button
-              type="button"
-              className={`copy line${profileCopied ? " done" : ""}`}
-              onClick={() => copy("profile", profileLink)}
-            >
-              {profileCopied ? "✓ Copied" : "Copy link"}
             </button>
           </div>
           <button type="button" className="btn ghost again" onClick={reset}>
@@ -215,13 +225,13 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
           ) : (
             <button type="button" className="drop" onClick={() => fileRef.current?.click()}>
               <b>Choose a video</b>
-              <span>Up to 60 seconds</span>
+              <span>MP4, up to 60 seconds and 64 MB</span>
             </button>
           )}
           <input
             ref={fileRef}
             type="file"
-            accept="video/*"
+            accept="video/mp4"
             hidden
             onChange={(event) => {
               chooseVideo(event.target.files?.[0]);
@@ -236,8 +246,10 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
             value={caption}
             onChange={(event) => setCaption(event.target.value)}
           />
-          <button type="button" className={`upload${ready ? " ready" : ""}`} disabled={!ready} onClick={() => setPosted(true)}>
-            Upload Video
+          <label htmlFor="publish-code">Publishing code</label>
+          <input id="publish-code" className="f" type="password" value={key} onChange={event => setKey(event.target.value)} />
+          <button type="button" className={`upload${ready ? " ready" : ""}`} disabled={!ready} onClick={submit}>
+            {busy ? "Uploading..." : "Upload Video"}
           </button>
         </section>
       </div>

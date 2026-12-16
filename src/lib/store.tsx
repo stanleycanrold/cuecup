@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { arrivalWindow, deliveryFee, orderTime, PRODUCTS } from "@/lib/catalog";
+import { arrivalWindow, deliveryFee, orderTime, type Product } from "@/lib/catalog";
 import { parsePersist, readPersist, subscribePersist, writePersist } from "@/lib/persist";
 
 export type Cart = Record<string, number>;
@@ -29,6 +29,8 @@ export type Shopper = {
 };
 
 export type Order = {
+  token?: string;
+  stage?: number;
   id: string;
   items: { i: number; n: number }[];
   total: number;
@@ -43,6 +45,7 @@ export type Order = {
 type Toast = { message: string; cartLink: boolean } | null;
 
 type Store = {
+  products: Product[];
   ready: boolean;
   cart: Cart;
   query: string;
@@ -55,7 +58,7 @@ type Store = {
   signIn: (user: Shopper) => void;
   signOut: () => void;
   order: Order | null;
-  placeOrder: (draft?: CheckoutDraft) => Order | null;
+  placeOrder: (draft?: CheckoutDraft) => Promise<Order | null>;
   markPaid: () => void;
   addToCart: (id: number, quantity?: number) => void;
   setQuantity: (id: number, quantity: number) => void;
@@ -85,14 +88,17 @@ function serverSnapshot() {
   return "";
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function StoreProvider({ children, products }: { children: ReactNode; products: Product[] }) {
   const cartRaw = useSyncExternalStore(subscribePersist, () => readPersist("cc-cart"), serverSnapshot);
   const userRaw = useSyncExternalStore(subscribePersist, () => readPersist("cc-user"), serverSnapshot);
   const orderRaw = useSyncExternalStore(subscribePersist, () => readPersist("cc-order"), serverSnapshot);
   const ready = useSyncExternalStore(subscribePersist, () => true, () => false);
-  const cart = parsePersist<Cart>(cartRaw, {});
+  const cart = useMemo(() => Object.fromEntries(
+    Object.entries(parsePersist<Cart>(cartRaw, {})).filter(([id, qty]) =>
+      products[Number(id)] && Number.isInteger(qty) && qty > 0 && qty <= 5)
+  ), [cartRaw, products]);
   const user = parsePersist<Shopper | null>(userRaw, null);
-  const order = parsePersist<Order | null>(orderRaw, null);
+  const order = useMemo(() => parsePersist<Order | null>(orderRaw, null), [orderRaw]);
   const [query, setQuery] = useState("");
   const [pay, setPay] = useState<"M-Pesa" | "Cash">("M-Pesa");
   const [draft, setDraftState] = useState<CheckoutDraft>(EMPTY_DRAFT);
@@ -163,21 +169,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const subtotal = useMemo(
     () =>
       Object.entries(cart).reduce((sum, [id, qty]) => {
-        const product = PRODUCTS[Number(id)];
+        const product = products[Number(id)];
         return product ? sum + product.price * qty : sum;
       }, 0),
-    [cart],
+    [cart, products],
   );
-  const fee = deliveryFee(subtotal);
+  const fee = deliveryFee(Object.keys(cart).map(id => products[Number(id)]));
   const total = subtotal + fee;
 
-  const placeOrder = useCallback((override?: CheckoutDraft) => {
+  const placeOrder = useCallback(async (override?: CheckoutDraft) => {
     if (!count) return null;
     const details = override ?? draft;
     const phone = pay === "M-Pesa" ? details.mp || details.phone : details.phone;
+    const items = Object.keys(cart).map((id) => ({ i: Number(id), n: cart[id] }));
+    const response = await fetch("/api/orders", { method: "POST", body: JSON.stringify({ items, total }) });
+    if (!response.ok) throw Error("Cannot place order");
+    const { id, token, stage } = await response.json();
     const next: Order = {
-      id: `CC-${1000 + Math.floor(Math.random() * 9000)}`,
-      items: Object.keys(cart).map((id) => ({ i: Number(id), n: cart[id] })),
+      id, token, stage, items,
       total,
       pay,
       paid: false,
@@ -191,12 +200,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return next;
   }, [cart, count, draft, pay, persistCart, total]);
 
-  const markPaid = useCallback(() => {
-    if (!order) return;
-    writePersist("cc-order", JSON.stringify({ ...order, paid: true }));
-  }, [order]);
+  const syncOrder = useCallback(async (paying = false) => {
+    if (!order?.token || order.paid || (paying && order.stage !== 3)) return;
+    try {
+      const response = await fetch("/api/orders", {
+        headers: { "x-order-token": order.token },
+        method: paying ? "PATCH" : "GET",
+        body: paying ? JSON.stringify({ id: order.id, stage: 4 }) : undefined,
+        cache: "no-store",
+      });
+      if (!response.ok) throw Error();
+      const { stage } = await response.json();
+      if (stage > (order.stage ?? 0) && readPersist("cc-order") === orderRaw) {
+        writePersist("cc-order", JSON.stringify({ ...order, stage, paid: stage === 4 }));
+      }
+    } catch {
+      if (paying) showToast("Could not record payment. Please retry.");
+    }
+  }, [order, orderRaw, showToast]);
+
+  useEffect(() => {
+    if (!order?.token || order.paid) return;
+    const refresh = () => { void syncOrder(); };
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [order, syncOrder]);
+
+  const markPaid = () => { void syncOrder(true); };
 
   const value: Store = {
+    products,
     ready,
     cart,
     query,

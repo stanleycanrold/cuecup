@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { arrivalWindow, kes, PRODUCTS } from "@/lib/catalog";
+import { arrivalWindow, kes } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 export function Steps({ step }: { step: number }) {
@@ -38,6 +38,7 @@ function CartHeader({ count }: { count: number }) {
 const subscribeHydration = () => () => {};
 
 export function CartView() {
+  const { products: PRODUCTS } = useStore();
   const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
   const { ready, cart, count, lastWatched, subtotal, fee, total, setQuantity, removeFromCart } = useStore();
   const ids = Object.keys(cart);

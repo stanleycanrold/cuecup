@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import { CREATORS, kes, productById } from "@/lib/catalog";
+import { CREATORS, kes } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 
 export function HoverPreview() {
-  const { addToCart, soundOn, toggleSound } = useStore();
+  const { products, cart, addToCart, soundOn, toggleSound } = useStore();
   const [preview, setPreview] = useState<{
     id: number;
     video: number;
@@ -137,10 +137,10 @@ export function HoverPreview() {
     };
   }, []);
 
-  previewRef.current = preview;
+  useEffect(() => { previewRef.current = preview; }, [preview]);
 
-  const product = preview ? productById(preview.id) : null;
-  const creator = product ? CREATORS[product.vids[preview!.video % product.vids.length]] : null;
+  const product = preview ? products[preview.id] : null;
+  const creator = product && !product.clip ? CREATORS[product.vids[preview!.video % product.vids.length]] : null;
 
   return (
     <>
@@ -242,13 +242,9 @@ export function HoverPreview() {
               <button
                 type="button"
                 className="btn"
-                onClick={(event) => {
-                  addToCart(product.id, 1);
-                  event.currentTarget.textContent = "Added ✓";
-                  event.currentTarget.style.background = "#e3f1e8";
-                }}
+                onClick={() => addToCart(product.id, 1)}
               >
-                Add to cart
+                {cart[product.id] ? "Added \u2713" : "Add to cart"}
               </button>
               <a className="btn ghost" href={`/product/${product.id}`}>
                 See details

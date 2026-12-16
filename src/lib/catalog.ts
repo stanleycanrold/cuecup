@@ -2,6 +2,8 @@ export type CreatorId = "kevo" | "wanjiru" | "amina" | "zara" | "maya";
 
 export type Product = {
   id: number;
+  delivery?: number;
+  clip?: { url: string; caption: string };
   img: string;
   name: string;
   price: number;
@@ -279,8 +281,13 @@ export function discount(product: Product) {
   return product.was ? `-${Math.round((1 - product.price / product.was) * 100)}%` : "";
 }
 
-export function deliveryFee(subtotal: number) {
-  return subtotal > 0 ? 200 : 0;
+export function deliveryFee(products: Product[]) {
+  const fees = new Map<string, number>();
+  for (const product of products) {
+    const shop = product.shop || "CueCup";
+    fees.set(shop, Math.max(fees.get(shop) || 0, product.delivery || 0));
+  }
+  return [...fees.values()].reduce((sum, fee) => sum + fee, 0);
 }
 
 export function arrivalWindow() {
