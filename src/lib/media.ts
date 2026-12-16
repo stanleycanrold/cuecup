@@ -20,9 +20,10 @@ export async function upload(bytes: Uint8Array<ArrayBuffer>, video: boolean, tit
   }
   if (!video) {
     const { BUNNY_STORAGE_HOST: host, BUNNY_STORAGE_ZONE: zone, BUNNY_STORAGE_KEY: key, BUNNY_CDN_URL: cdn } = env;
-    if (!host || !zone || !key || !cdn?.startsWith("https://")) throw Error("Missing storage settings");
-    await put("https://" + host + "/" + zone + "/" + name, key, bytes, "image/jpeg");
-    return cdn.replace(/\/$/, "") + "/" + name;
+    if (!host || !zone || !key || (cdn && !cdn.startsWith("https://"))) throw Error("Invalid storage settings");
+    const path = "/cuecup-products/" + name;
+    await put("https://" + host + "/" + zone + path, key, bytes, "image/jpeg");
+    return cdn ? cdn.replace(/\/$/, "") + path : "/api/media/" + name;
   }
   const { BUNNY_STREAM_LIBRARY: library, BUNNY_STREAM_KEY: key } = env;
   if (!library || !key) throw Error("Missing Stream settings");
