@@ -8,28 +8,22 @@ import { Icon, PlayMark } from "@/components/icons";
 import { ClipPlayer } from "./clip-player";
 import { DealTile } from "@/components/product-bits";
 import {
-  arrivalWindow,
   discount,
   CREATORS,
   kes,
   VIDEO_TITLES,
   type Product,
 } from "@/lib/catalog";
+import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { useStore } from "@/lib/store";
 
-export function ProductView({ product }: { product: Product }) {
+export function ProductView({ product, arrival }: { product: Product; arrival: string }) {
   const { products: PRODUCTS } = useStore();
   const router = useRouter();
   const { cart, addToCart, soundOn, toggleSound } = useStore();
   const [mediaIndex, setMediaIndex] = useState<number | null>(null);
-  const [small, setSmall] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 767px)");
-    const sync = () => setSmall(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
+  // A streamed product page may hydrate after the outer store has read localStorage.
+  const small = useMobileLayout();
   const [quantity, setQuantity] = useState(1);
   const [color, setColor] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -235,7 +229,7 @@ export function ProductView({ product }: { product: Product }) {
           ) : null}
           {small && <>
             <div className="delivery-panel">
-              <p><Icon name="truck" /> Delivery to Nairobi · {arrivalWindow()}</p>
+              <p><Icon name="truck" /> Delivery to Nairobi · {arrival}</p>
               <p><Icon name="shield" /> Confirm payment after delivery.</p>
               <div className="row">
                 Quantity
@@ -313,7 +307,7 @@ export function ProductView({ product }: { product: Product }) {
             Delivery to <b>Nairobi</b>
           </p>
           <p>
-            Arrives <b>{arrivalWindow()}</b>
+            Arrives <b>{arrival}</b>
           </p>
           <p className="stock">In stock</p>
           <label className="qpick">
@@ -341,7 +335,7 @@ export function ProductView({ product }: { product: Product }) {
             className="btn ghost"
             onClick={() => addToCart(product.id, quantity)}
           >
-            {cart[product.id] ? "Added \u2713" : "Add to cart"}
+            {small !== null && cart[product.id] ? "Added \u2713" : "Add to cart"}
           </Button>
           <p className="holdnote">
             Pay by M-Pesa or cash on delivery. Confirm payment after delivery.

@@ -2,7 +2,7 @@ import { readCatalog } from "@/lib/database";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ProductView } from "@/components/product-view";
-import { PRODUCTS } from "@/lib/catalog";
+import { PRODUCTS, arrivalWindow } from "@/lib/catalog";
 
 export function generateStaticParams() {
   return PRODUCTS.map((product) => ({ id: String(product.id) }));
@@ -20,5 +20,5 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   await connection();
   const product = readCatalog()[Number(id)];
   if (!product) notFound();
-  return <ProductView key={product.id} product={product} />;
+  return <ProductView key={product.id} product={product} arrival={arrivalWindow()} />;
 }
