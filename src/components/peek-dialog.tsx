@@ -82,7 +82,7 @@ export function PeekDialog() {
           <div className="pkw">
             <div className="pkc">
               <div className="pkv">
-                {product.clip ? <ClipPlayer product={product} /> : creator && <>
+                {product.clip ? <ClipPlayer key={product.clip.url} product={product} /> : creator && <>
                 <img src={creator.img} alt={`Video by ${creator.h} for ${product.name}`} />
                 <div className="bars">
                   {product.vids.map((_, index) => (

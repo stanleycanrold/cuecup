@@ -18,7 +18,7 @@ import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { useStore } from "@/lib/store";
 
 export function ProductView({ product, arrival }: { product: Product; arrival: string }) {
-  const { products: PRODUCTS } = useStore();
+  const { products: PRODUCTS, peek } = useStore();
   const router = useRouter();
   const { cart, addToCart, soundOn, toggleSound } = useStore();
   const [mediaIndex, setMediaIndex] = useState<number | null>(null);
@@ -92,7 +92,7 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
             <Link href="/cart" aria-label="Cart"><Icon name="cart" size={20} /></Link>
           </nav>
           {product.clip && <div className="uploaded-video">
-            <ClipPlayer product={product} />
+            <ClipPlayer product={product} active={!peek.open} />
             <p>{product.clip.caption}</p>
           </div>}
           <div className="gcard">
@@ -251,7 +251,7 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
               </ul>
             </>
           ) : null}
-          {small && product.vids.length > 0 && <>
+          {small && !product.clip && product.vids.length > 0 && <>
             <h2>Creators who tried it</h2>
             <div className="rail creator-row">
               {product.vids.map((id, index) => (

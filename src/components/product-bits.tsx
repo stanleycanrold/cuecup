@@ -9,7 +9,7 @@ import { useStore } from "@/lib/store";
 
 export function DealTile({ product }: { product: Product }) {
   return (
-    <Link className="deal" href={`/product/${product.id}`} data-hid={product.vids.length && !product.clip ? product.id : undefined}>
+    <Link className="deal" href={`/product/${product.id}`} data-hid={product.clip || product.vids.length ? product.id : undefined}>
       <span className="ph" style={{ display: "block" }}>
         <img src={product.img} alt={product.name} />
         {product.was ? <span className="off">{discount(product)}</span> : null}
@@ -49,7 +49,7 @@ export function PopularTile({ product }: { product: Product }) {
       type="button"
       className="deal ptile"
       data-peek={product.id}
-      data-hid={product.vids.length && !product.clip ? product.id : undefined}
+      data-hid={product.clip || product.vids.length ? product.id : undefined}
       aria-label={`Watch the video for ${product.name}`}
       onClick={onClick}
       style={{

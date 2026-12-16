@@ -5,14 +5,26 @@ import { PRODUCTS, type Product } from "./catalog";
 export const dataDir = process.env.CUECUP_DATA || ".cuecup";
 const file = join(dataDir, "catalog.json");
 
-export function readCatalog(): Product[] {
+function storedCatalog(): Product[] {
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : structuredClone(PRODUCTS);
+}
+
+// Resolve legacy embed URLs at request time without changing saved links.
+export function readCatalog(): Product[] {
+  const host = process.env.BUNNY_STREAM_HOST;
+  const products = storedCatalog();
+  for (const product of products) {
+    const clip = product.clip;
+    const guid = clip?.url.match(/^https:\/\/iframe\.mediadelivery\.net\/embed\/\d+\/([a-f0-9-]{36})\?/i)?.[1];
+    if (clip && guid && host) clip.stream = "https://" + host + "/" + guid + "/playlist.m3u8";
+  }
+  return products;
 }
 
 // One Node process in Compose. Keep read/modify/rename synchronous.
 export function saveProduct(change: (products: Product[]) => Product) {
   mkdirSync(dataDir, { recursive: true });
-  const products = readCatalog();
+  const products = storedCatalog();
   const product = change(products);
   products[product.id] = product;
   writeFileSync(file + ".tmp", JSON.stringify(products));

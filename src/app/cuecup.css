@@ -931,3 +931,13 @@ details[open] .profile-row i{transform:rotate(45deg)}
 .has-clip .th,.has-clip .vcnt,.vcnt[hidden]{display:none}
 .order-receipt{max-width:590px;margin:20px auto;padding:0 12px}
 @media(min-width:768px){.order-receipt .mobile-receipt,.ordpg .shipment{display:grid;gap:18px;padding:24px;background:white;border-radius:16px}.receipt-panel,.shipment-body{display:grid;gap:12px}.receipt-steps li{color:#777;padding:6px}.receipt-steps .complete{color:#126936}.receipt-actions,.parcel,.shipment-item{display:flex;align-items:center;gap:12px}.parcel img,.shipment-item img{width:64px;height:64px;object-fit:cover;border-radius:8px}.parcel span,.shipment-item span,.shipment-meta span{display:block}}
+
+.cc-player{position:relative;isolation:isolate;width:100%;height:100%;color:white;background:#111210;overflow:hidden}
+.uploaded-video .cc-player{aspect-ratio:9/16;height:auto;max-height:68dvh;border-radius:20px;margin:auto}
+.uploaded-video .cc-player .clip-player{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+.cc-player .cc-play{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;border:0;background:transparent;color:white;cursor:pointer}
+.cc-play span{display:grid;place-items:center;padding:14px 18px;background:rgba(17,18,16,.76);border-radius:99px;font-size:14px}
+.cc-play span svg{width:24px;height:24px}
+.cc-player .bars,.cc-player .hvw{pointer-events:none}
+.cc-player .hvs{display:flex;gap:6px;align-items:center;cursor:pointer}
+.cc-player .bars i{transition:width .2s linear}

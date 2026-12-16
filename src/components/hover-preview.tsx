@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ClipPlayer } from "./clip-player";
 import { Icon } from "@/components/icons";
 import { CREATORS, kes } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
@@ -150,7 +151,7 @@ export function HoverPreview() {
         role="region"
         aria-label="Video preview"
         className={preview && !preview.leaving ? "hv-on" : undefined}
-        hidden={!preview || !product || !creator}
+        hidden={!preview || !product || (!creator && !product.clip)}
         style={
           preview
             ? {
@@ -162,9 +163,10 @@ export function HoverPreview() {
             : undefined
         }
       >
-        {preview && product && creator ? (
+        {preview && product && (product.clip || creator) ? (
           <>
           <div className="hvv">
+            {product.clip ? <ClipPlayer key={product.clip.url} product={product} /> : creator && <>
             <img src={creator.img} alt={`Video by ${creator.h} showing ${product.name}`} />
             <div className="hvb">
               {product.vids.map((_, index) => (
@@ -229,6 +231,7 @@ export function HoverPreview() {
                 · from {product.ts[preview.video]}
               </small>
             </span>
+            </>}
           </div>
           <div className="hvi">
             <span className="hvn">{product.name}</span>
