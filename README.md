@@ -37,3 +37,7 @@ Set \`BUNNY_STREAM_HOST\` to the Stream delivery hostname without a URL scheme t
 ## Prototype limits
 
 Use a trusted test group. Publishing codes apply across shops, and the order management code covers the whole queue. Orders use a single status across all shops. The server stores product summaries, totals and status. The browser keeps the latest order token, address, contact details and cart. This single-process file store has no multi-instance locking, customer account recovery or rate limiting. Restrict public access before accepting real orders.
+
+## Release from Windows
+
+Install Paramiko for Python and FFmpeg. Use an existing trusted SSH host entry, set HOST, PASSWORD and PATH in the ignored local environment file and push the tested main branch. Run `python scripts/release.py --user lucky-13`. Use `--check` to build and smoke-test without replacing the live web container. The release uses the server's existing environment, creates a private data backup and restores the prior image if health checks fail. Retain the data volume when rolling back. Review backup retention and disk space regularly.
