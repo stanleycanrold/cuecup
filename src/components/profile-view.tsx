@@ -1,7 +1,8 @@
 "use client";
 
+import { Earnings } from "./earnings";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { usePreference } from "@/lib/preferences";
 import { stages } from "@/lib/orders";
 import { useStore } from "@/lib/store";
@@ -39,13 +40,11 @@ export function ProfileView() {
   const [sw, language] = usePreference("cc-profile-sw");
   const [previews, setPreviews] = usePreference("cc-mobile-previews");
   const [alerts, setAlerts] = usePreference("cc-order-alerts", true);
-  const [copied, setCopied] = useState(false);
   const t = (en: string, kis: string) => sw ? kis : en;
 
   if (mobile === null) return null;
   const name = user?.name.trim() || t("Guest", "Mgeni");
   const initials = name.split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
-  const profileLink = "cuecup.co/" + name.split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
   const latest = orders.find(item => !item.paid);
   const product = latest && PRODUCTS[latest.items[0]?.i];
   const status = stages[latest?.stage ?? 0];
@@ -78,19 +77,8 @@ export function ProfileView() {
       <div className="profile-group">
         <Row href="/orders" title={t("Your orders", "Maagizo yako")}
           note={t(`${orders.length - past} active · ${past} delivered`, `${orders.length - past} yanaendelea · ${past} yamefika`)} />
-        <Row title={t("Earnings and links", "Mapato na viungo")} note={t("View earnings and your profile link", "Angalia mapato na kiungo chako")}>
-          {user ? <>
-            <p>{t("Earnings appear after a buyer confirms delivery.", "Mapato huonekana mnunuzi akithibitisha kupokea bidhaa.")}</p>
-            <p>{profileLink}</p>
-            <button onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(profileLink);
-                setCopied(true);
-              } catch {
-                showToast(t("Select the link above to copy it.", "Chagua kiungo hapo juu ili unakili."));
-              }
-            }}>{copied ? t("Copied", "Imenakiliwa") : t("Copy link", "Nakili kiungo")}</button>
-          </> : <Link href="/signin">{t("Sign in", "Ingia")}</Link>}
+        <Row title={t("Earnings and links", "Mapato na viungo")} note={t("View commissions and share products", "Angalia mapato na ushiriki bidhaa")}>
+          <Earnings />
         </Row>
         <Row href="/post" title={t("Post a video", "Chapisha video")} note={t("2 steps: product, then video", "Hatua 2: bidhaa, kisha video")} />
         <Row href="/shop" title={t("Sell on CueCup", "Uza kwenye CueCup")} note={t("Apply to open a shop", "Omba kufungua duka")} />
@@ -110,7 +98,7 @@ export function ProfileView() {
             <button>{t("Use for checkout", "Tumia anwani hii")}</button>
           </form>
         </Row>
-        <Row href="/help" title={t("Help on WhatsApp", "Msaada wa WhatsApp")} note={t("Get help from the CueCup team", "Pata usaidizi kutoka CueCup")} />
+        <Row href="/help" title={t("Order help", "Msaada wa agizo")} note={t("Get help from the CueCup team", "Pata usaidizi kutoka CueCup")} />
         <Row title={t("Install CueCup on this phone", "Sakinisha CueCup kwenye simu hii")} note={t("Open from your home screen", "Fungua kutoka skrini ya mwanzo")}>
           {t("Open Share on iPhone or the browser menu on Android, then choose Add to Home Screen.", "Fungua Shiriki kwenye iPhone au menyu ya kivinjari kwenye Android, kisha uchague Ongeza kwenye skrini ya mwanzo.")}
         </Row>

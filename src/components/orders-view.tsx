@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Earnings } from "./earnings";
 import { LatestOrder, MobileOrders } from "@/components/mobile-orders";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import Link from "next/link";
@@ -47,7 +48,7 @@ export function OrdersView() {
         {tab === "earnings" ? (
           <section className="ordcard">
             <h2>Your earnings</h2>
-            <p>Earnings show here after a buyer confirms the order arrived.</p>
+            <Earnings />
           </section>
         ) : (
           <>

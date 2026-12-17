@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { writePersist } from "@/lib/persist";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon, PlayMark } from "@/components/icons";
 import { ClipPlayer } from "./clip-player";
@@ -20,6 +21,13 @@ import { useStore } from "@/lib/store";
 export function ProductView({ product, arrival }: { product: Product; arrival: string }) {
   const { products: PRODUCTS, peek } = useStore();
   const router = useRouter();
+  const { user, showToast } = useStore();
+  const referral = useSearchParams().get("ref");
+  useEffect(() => {
+    if (referral && referral !== user?.id && /^[a-f0-9-]{36}$/.test(referral)) {
+      writePersist("cc-ref-" + product.id, referral);
+    }
+  }, [referral, user, product.id]);
   const { cart, addToCart, soundOn, toggleSound } = useStore();
   const [mediaIndex, setMediaIndex] = useState<number | null>(null);
   // A streamed product page may hydrate after the outer store has read localStorage.
@@ -256,7 +264,7 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
                 <b>In stock</b>
               </div>
             </div>
-            <Link className="order-help" href="/help">Questions? Order on WhatsApp ›</Link>
+            <Link className="order-help" href="/help">Questions? Get help ›</Link>
           </>}
           {product.about ? (
             <>
@@ -295,14 +303,17 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
                 className="btn ghost"
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(window.location.href);
+                    const url = new URL("/product/" + product.id, window.location.origin);
+                    if (user) url.searchParams.set("ref", user.id);
+                    await navigator.clipboard.writeText(url.href);
                   } catch {
-                    /* clipboard may be blocked */
+                    showToast("Allow clipboard access and try again.");
+                    return;
                   }
                   setCopied(true);
                 }}
               >
-                {copied ? "✓ Link copied" : "Copy link"}
+                {copied ? "✓ Link copied" : user ? "Copy affiliate link" : "Copy link"}
               </Button>
               <Link className="btn post" href={`/post?link=${encodeURIComponent(`/product/${product.id}`)}`}>
                 Post a video

@@ -62,7 +62,7 @@ export function PostView({ initialLink = "", demo }: { demo: boolean; initialLin
   }
 
   const slug = nameSlug(user?.name);
-  const videoLink = posted && product ? window.location.origin + "/product/" + product.id : "";
+  const videoLink = posted && product ? window.location.origin + "/product/" + product.id + (user ? "?ref=" + user.id : "") : "";
 
   function useLink() {
     const next = productFromLink(link, products);

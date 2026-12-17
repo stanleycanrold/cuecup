@@ -1,9 +1,14 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { accounts, passwordHash, setSession } from "@/lib/accounts";
+import { accounts, currentUser, passwordHash, setSession } from "@/lib/accounts";
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 const attempts = new Map<string, number[]>();
 let pending = 0;
+
+export async function GET() {
+  const user = await currentUser();
+  return Response.json(user, { headers: { "Cache-Control": "private, no-store" } });
+}
 
 export async function POST(request: Request) {
   if (request.headers.get("content-type") !== "application/json" ||

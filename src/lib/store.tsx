@@ -24,6 +24,7 @@ export type CheckoutDraft = {
 };
 
 export type Shopper = {
+  id: string;
   name: string;
   phone: string;
 };
@@ -197,7 +198,8 @@ export function StoreProvider({ children, products, user }: { children: ReactNod
     const details = override ?? draft;
     const phone = pay === "M-Pesa" ? details.mp || details.phone : details.phone;
     const items = Object.keys(cart).map((id) => ({ i: Number(id), n: cart[id] }));
-    const response = await fetch("/api/orders", { method: "POST", body: JSON.stringify({ items, total, shipping: { name: details.name, addr: details.addr, note: details.note, phone: details.phone, pay } }) });
+    const referrals = Object.fromEntries(items.map(({ i }) => [i, readPersist("cc-ref-" + i)]));
+    const response = await fetch("/api/orders", { method: "POST", body: JSON.stringify({ items, total, referrals, shipping: { name: details.name, addr: details.addr, note: details.note, phone: details.phone, pay } }) });
     if (!response.ok) throw Error("Cannot place order");
     const { id, token, stage } = await response.json();
     const next: Order = {
@@ -210,6 +212,7 @@ export function StoreProvider({ children, products, user }: { children: ReactNod
       time: orderTime(),
       arrival: arrivalWindow(),
     };
+    for (const item of items) writePersist("cc-ref-" + item.i, null);
     updateOrders([next, ...orders]);
     selectOrder(id);
     persistCart({});

@@ -11,7 +11,7 @@ This Next.js app follows the CueCup stable UI: cream and near-black surfaces, li
 - On a desktop with a mouse, point at a product to preview its video, then open the product page.
 - Search from the header. Suggestions appear as you type.
 - Open a product, choose a colour on the headphones, set a quantity, and add it to the cart.
-- Check out with a Nairobi address and choose cash or M-Pesa on arrival. Phone verification is simulated. No SMS, payment or delivery is triggered.
+- Check out with a Nairobi address and choose cash or M-Pesa on arrival. Guests can order directly. Accounts use a mobile number and password. The phone number is unverified. No SMS, payment or dispatch is triggered.
 
 ## Run the prototype
 
@@ -36,8 +36,12 @@ Set \`BUNNY_STREAM_HOST\` to the Stream delivery hostname without a URL scheme t
 
 ## Prototype limits
 
-Use a trusted test group. Publishing codes apply across shops, and the order management code covers the whole queue. Orders use a single status across all shops. The server stores product summaries, totals and status. The browser keeps the latest order token, address, contact details and cart. This single-process file store has no multi-instance locking, customer account recovery or rate limiting. Restrict public access before accepting real orders.
+Use a trusted test group. Publishing codes apply across shops, and the order management code covers the whole queue. Orders use a single status across all shops. The server stores delivery contacts, order details, applications, account password hashes and session records. Guests keep order tokens on this browser. Signed-in users can see history on other devices. Approved sellers manage their own single-shop orders. The administrator coordinates mixed-shop orders. The file store has no multi-instance locking or account recovery. Restrict public access before accepting real orders.
 
 ## Release from Windows
 
 Install Paramiko for Python and FFmpeg. Use an existing trusted SSH host entry, set HOST, PASSWORD and PATH in the ignored local environment file and push the tested main branch. Run `python scripts/release.py --user lucky-13`. Use `--check` to build and smoke-test without replacing the live web container. The release uses the server's existing environment, creates a private data backup and restores the prior image if health checks fail. Retain the data volume when rolling back. Review backup retention and disk space regularly.
+
+## Accounts and commissions
+
+Register at /signin. Shop owners apply at /shop. A manager uses the order management code at /shop/orders to approve or decline an application. Approved sellers can upload products without a shared code and refresh their own orders. Keep management credentials private. Signed-in creators can copy product referral links. Estimated commissions use the existing 12% prototype rate per item and become confirmed after the buyer marks payment. No money is disbursed. Protect backups as private customer data.

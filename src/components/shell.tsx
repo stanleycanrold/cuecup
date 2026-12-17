@@ -86,7 +86,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <>
             <span className="ckword">Checkout</span>
             <span className="cksecure"><Icon name="lock" size={14} /> Secure</span>
-            <Link className="ckhelp" href="/help">Help on WhatsApp</Link>
+            <Link className="ckhelp" href="/help">Order help</Link>
             </>
             ) : bare ? null : (
             <>
@@ -173,7 +173,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {bare ? null : (
       <footer className="foot">
         <Link href="/">CueCup · Nairobi</Link>
-        <Link href="/help">Help & WhatsApp</Link>
+        <Link href="/help">Order help</Link>
         <Link href="/help">Terms</Link>
         <Link href="/help">Privacy</Link>
       </footer>

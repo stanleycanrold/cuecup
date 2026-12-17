@@ -1,10 +1,10 @@
 import { approvedShop, manager } from "@/lib/shops";
-import { currentUser, readRows, saveRows } from "@/lib/accounts";
+import { accounts, currentUser, readRows, saveRows } from "@/lib/accounts";
 import { readCatalog } from "@/lib/database";
 import { deliveryFee } from "@/lib/catalog";
 import { stages, type Ticket } from "@/lib/orders";
 
-type RecordRow = Ticket & { token: string; shop?: string; owner?: string; items?: { i: number; n: number }[]; referral?: string; commission?: number };
+type RecordRow = Ticket & { token: string; shop?: string; owner?: string; items?: { i: number; n: number }[]; credits?: { creator: string; amount: number; id: number }[] };
 
 async function sellerAccess(request: Request) {
   if (manager(request)) return { all: true, shop: "" };
@@ -21,6 +21,13 @@ const reject = (status = 400) => new Response(null, { status });
 
 export async function GET(request: Request) {
   const headers = { "Cache-Control": "private, no-store" };
+  if (new URL(request.url).searchParams.has("earnings")) {
+    const user = await currentUser();
+    if (!user) return reject(401);
+    return Response.json(load().flatMap(row => (row.credits || [])
+      .filter(credit => credit.creator === user.id)
+      .map(({ amount, id }) => ({ amount, id, paid: row.stage === 4 }))), { headers });
+  }
   if (new URL(request.url).searchParams.has("mine")) {
     const user = await currentUser();
     if (!user) return reject(401);
@@ -58,12 +65,18 @@ export async function POST(request: Request) {
   const seen = new Set<number>();
   const products: typeof catalog = [];
   const summary = [];
+  const creators = new Set(accounts().users.map(item => item.id));
+  const credits = [];
   let subtotal = 0;
   for (const item of body.items) {
     const product = catalog[item?.i];
     if (!product || !Number.isInteger(item.i) || !Number.isInteger(item.n) || item.n < 1 || item.n > 5) return reject();
     if (seen.has(item.i)) return reject();
     seen.add(item.i);
+    const creator = body.referrals?.[item.i];
+    if (creator && creator !== owner && creators.has(creator)) {
+      credits.push({ creator, id: item.i, amount: Math.round(product.price * 0.12) * item.n });
+    }
     products.push(product);
     subtotal += item.n * product.price;
     summary.push((product.shop || "CueCup") + " / " + product.name + " x " + item.n);
@@ -72,7 +85,7 @@ export async function POST(request: Request) {
   if (total !== body.total) return reject(409);
   const row = { id: "CC-" + crypto.randomUUID().slice(0, 8), token: crypto.randomUUID(),
     total, summary: summary.join(", "), stage: 0, shipping, created: new Date().toISOString(),
-    owner, shop: products.every(p => p.shop === products[0].shop) ? products[0].shop : undefined, items: body.items.map(({ i, n }: { i: number; n: number }) => ({ i, n })) };
+    owner, credits, shop: products.every(p => p.shop === products[0].shop) ? products[0].shop : undefined, items: body.items.map(({ i, n }: { i: number; n: number }) => ({ i, n })) };
   save([row, ...load()]);
   return Response.json({ id: row.id, token: row.token, stage: row.stage }, { status: 201 });
 }

@@ -146,7 +146,7 @@ export function CartView() {
           </div>
           <div className="cart-protection">
             <Icon name="shield" size={14} />
-            CueCup holds your payment until you confirm delivery.
+            Pay the shop when your order arrives.
           </div>
           <div className="cart-action">
             <Link className="btn" href="/checkout">

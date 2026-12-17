@@ -261,7 +261,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
             <span>{mobile ? "Order total" : "Total"}</span>
             <b>{kes(total)}</b>
           </div>
-          {mobile && <p className="hold">Pay the shop when your order arrives. Questions? <Link href="/help">WhatsApp us</Link></p>}
+          {mobile && <p className="hold">Pay the shop when your order arrives. Questions? <Link href="/help">Get help</Link></p>}
           <div className={receipt ? "" : "checkout-action"}>
             {!receipt && error && <p className="autherr" role="alert">{error}</p>}
             {receipt ? (

@@ -942,3 +942,5 @@ details[open] .profile-row i{transform:rotate(45deg)}
 .gallery-inline .bars{top:auto;bottom:3px}
 .cc-player .hvw small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%}
 .pdpg .gmv .cc-player .clip-player{height:100%;width:100%}
+
+.creator-summary{display:grid;gap:12px}.creator-summary p{overflow-wrap:anywhere}.creator-summary small{line-height:1.5;color:#555}.creator-summary a{text-decoration:underline}

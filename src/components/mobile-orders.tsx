@@ -47,7 +47,7 @@ export function MobileReceipt({ order }: { order: Order }) {
         <Link className="btn" href="/orders">Track order</Link>
         <Link className="btn" href="/">Keep shopping</Link>
       </div>
-      <Link className="receipt-help" href="/help">Problem with payment? WhatsApp CueCup</Link>
+      <Link className="receipt-help" href="/help">Problem with payment? Get help</Link>
     </div>
   );
 }
