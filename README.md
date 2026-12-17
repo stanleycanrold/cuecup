@@ -21,6 +21,12 @@ Use Node 22, run `npm ci`, then `npm run dev`. Add the application settings from
 - For Bunny, set `CUECUP_MEDIA=bunny`. Supply the regional Storage hostname without a scheme, zone name, zone password, HTTPS pull zone URL, numeric Stream library ID and Stream library API key. Allow playback from the CueCup domain. Encoding can delay availability.
 - Docker Compose runs one Node process and persists data in the `cuecup-data` volume. Use `docker compose --profile tunnel up -d --build` for a configured tunnel. Preserve host-specific port mappings. Back up the volume before changing storage. Static exports cannot serve the upload and order routes.
 
+## Video demos
+
+Set \`CUECUP_DEMO_UPLOADS=1\` on the server and recreate the web container to allow visitors to publish videos without a code. Turn it off after the demo by setting it to \`0\` and recreating the web container. This mode allows up to ten demo clips across the catalog. The newest upload becomes the featured clip and earlier clips remain in the gallery. Anyone who can access the demo can use this quota and incur storage and encoding charges. Product publishing and order management still require their separate codes.
+
+Set \`BUNNY_STREAM_HOST\` to the Stream delivery hostname without a URL scheme to use CueCup's inline player. Leave \`BUNNY_CDN_URL\` empty if photos should be served through CueCup from Bunny Storage.
+
 ## Try the workflow
 
 1. Open `/shop/products`. Publish a photo and product with the publishing code. Nairobi delivery defaults to zero. Changing the fee updates products under that exact shop name. A cart pays once per shop.

@@ -1,9 +1,12 @@
 export type CreatorId = "kevo" | "wanjiru" | "amina" | "zara" | "maya";
 
+export type Clip = { stream?: string; url: string; caption: string; by?: string; demo?: boolean };
+
 export type Product = {
   id: number;
   delivery?: number;
-  clip?: { stream?: string; url: string; caption: string };
+  clip?: Clip;
+  previousClips?: Clip[];
   img: string;
   name: string;
   price: number;

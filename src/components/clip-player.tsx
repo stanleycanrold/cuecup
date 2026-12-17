@@ -144,6 +144,6 @@ function Player({ src, product, active }: { src: string; product: Product; activ
       <Icon name={soundOn ? "on" : "off"} size={14} />
       {soundOn ? "Sound on" : "Sound off"}
     </button>
-    <span className="hvw"><b>@{product.by}</b></span>
+    <span className="hvw"><b>@{product.by}</b><small>{product.clip?.caption}</small></span>
   </div>;
 }

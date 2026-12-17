@@ -5,27 +5,48 @@ import { upload } from "@/lib/media";
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 
+let demoInFlight = 0;
+
 export async function POST(request: Request) {
-  if (!authorized(request)) return fail("Check your publishing code or contact the shop administrator.", 403);
+  const authenticated = authorized(request);
+  const demo = !authenticated && process.env.CUECUP_DEMO_UPLOADS === "1";
+  if (!authenticated && !demo) return fail("Check your publishing code.", 403);
   const length = Number(request.headers.get("content-length"));
   if (!length || length > 65 * 1024 * 1024) return fail("Upload limit is 64 MB.", 413);
   const form = await request.formData().catch(() => null);
   if (!form) return fail("Invalid upload.");
+  if (!authenticated && !form.has("product")) return fail("Product publishing requires a code.", 403);
   const field = (key: string) => String(form.get(key) || "").trim();
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) return fail("Select a file.");
   try {
     if (form.has("product")) {
       const id = Number(field("product"));
-      const product = readCatalog()[id];
+      const catalog = readCatalog();
+      const product = catalog[id];
       if (!field("product") || !product) return fail("Choose a valid product.");
-      if (product.clip && product.clip.url !== field("replace")) return fail("A video already exists. Refresh before replacing it.", 409);
+      if (!demo && product.clip && product.clip.url !== field("replace")) return fail("A video already exists. Refresh before replacing it.", 409);
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (file.size > 64 * 1024 * 1024 || file.type !== "video/mp4" ||
           Buffer.from(bytes.subarray(4, 8)).toString() !== "ftyp") return fail("Choose an MP4 up to 64 MB.");
       const caption = field("caption").slice(0, 200);
-      const url = await upload(bytes, true, caption || product.name);
-      saveProduct(products => ({ ...products[id], clip: { url, caption }, by: field("by").slice(0, 40) || "Shop" }));
+      if (demo) {
+        const published = catalog.flatMap(p => [p.clip, ...(p.previousClips ?? [])]).filter(c => c?.demo).length;
+        if (published + demoInFlight >= 10) return fail("The demo has reached its ten-video limit.", 429);
+        demoInFlight++;
+      }
+      try {
+        const url = await upload(bytes, true, caption || product.name);
+        const by = field("by").slice(0, 40) || "Shop";
+        saveProduct(products => {
+          const current = products[id];
+          const previousClips = current.previousClips ?? [];
+          if (demo && current.clip) previousClips.unshift({ ...current.clip, by: current.by });
+          return { ...current, clip: { url, caption, by, demo }, previousClips, by };
+        });
+      } finally {
+        if (demo) demoInFlight--;
+      }
       return Response.json({ id });
     }
     const name = field("name"), shop = field("shop"), cat = field("cat");

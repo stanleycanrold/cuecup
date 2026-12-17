@@ -14,9 +14,10 @@ export function readCatalog(): Product[] {
   const host = process.env.BUNNY_STREAM_HOST;
   const products = storedCatalog();
   for (const product of products) {
-    const clip = product.clip;
-    const guid = clip?.url.match(/^https:\/\/iframe\.mediadelivery\.net\/embed\/\d+\/([a-f0-9-]{36})\?/i)?.[1];
-    if (clip && guid && host) clip.stream = "https://" + host + "/" + guid + "/playlist.m3u8";
+    for (const clip of [product.clip, ...(product.previousClips ?? [])]) {
+      const guid = clip?.url.match(/^https:\/\/iframe\.mediadelivery\.net\/embed\/\d+\/([a-f0-9-]{36})\?/i)?.[1];
+      if (clip && guid && host) clip.stream = "https://" + host + "/" + guid + "/playlist.m3u8";
+    }
   }
   return products;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -27,15 +27,20 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
   const [quantity, setQuantity] = useState(1);
   const [color, setColor] = useState(0);
   const [copied, setCopied] = useState(false);
+  const dismissed = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [video, setVideo] = useState(0);
-  const media = [
-    { src: product.img, video: false, handle: "", id: "" },
-    ...product.vids.map((id) => ({ src: CREATORS[id].img, video: true, handle: CREATORS[id].h, id })),
-  ];
-  const selected = Math.min(mediaIndex ?? (small && !product.clip ? 1 : 0), media.length - 1);
+  const uploads = product.clip ? [product.clip, ...(product.previousClips ?? [])] : [];
+  const videos = uploads.length ? uploads.map(clip => ({
+    src: clip.stream?.replace("/playlist.m3u8", "/thumbnail.jpg") || product.img,
+    handle: clip.by || product.by,
+  })) : product.vids.map(id => ({ src: CREATORS[id].img, handle: CREATORS[id].h }));
+  const media = [{ src: product.img, handle: "", video: false }, ...videos.map(item => ({ ...item, video: true }))];
+  const selected = Math.min(mediaIndex ?? (small ? 1 : 0), media.length - 1);
   const current = media[selected];
+  const activeClip = uploads[video];
+  const inline = small && current.video && activeClip;
   const colors = product.colors;
   const commission = Math.round(product.price * 0.12);
 
@@ -43,10 +48,12 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
     const mediaQuery = window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)");
     let timer = 0;
     function onOver(event: MouseEvent) {
-      if (!mediaQuery.matches || !product.vids.length || product.clip) return;
+      if (!mediaQuery.matches || !videos.length) return;
+      window.clearTimeout(timer);
       const target = event.target as HTMLElement;
       const thumb = target.closest<HTMLElement>(".th [data-pm]");
       const gallery = target.closest(".gm");
+      if (!gallery) dismissed.current = false;
       if (thumb) {
         const index = Number(thumb.dataset.pm);
         setMediaIndex(index);
@@ -60,10 +67,10 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
         return;
       }
       if (gallery) {
-        if (!playing) {
+        if (!playing && !dismissed.current) {
           window.clearTimeout(timer);
           timer = window.setTimeout(() => {
-            setVideo(Math.min(Math.max(selected - 1, 0), product.vids.length - 1));
+            setVideo(Math.min(Math.max(selected - 1, 0), videos.length - 1));
             setPlaying(true);
           }, 350);
         }
@@ -76,7 +83,7 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
       document.removeEventListener("mouseover", onOver);
       window.clearTimeout(timer);
     };
-  }, [selected, pinned, playing, product.clip, product.vids.length]);
+  }, [selected, pinned, playing, videos.length]);
 
   const creator = CREATORS[product.vids[video] ?? product.vids[0]];
 
@@ -86,17 +93,16 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
         ← Back
       </Link>
       <div className="pdp">
-        <div className={product.clip ? "gal has-clip" : "gal"}>
+        <div className="gal">
           <nav className="photo-tools">
             <Link href="/" aria-label="Back to home">‹</Link>
             <Link href="/cart" aria-label="Cart"><Icon name="cart" size={20} /></Link>
           </nav>
-          {product.clip && <div className="uploaded-video">
-            <ClipPlayer product={product} active={!peek.open} />
-            <p>{product.clip.caption}</p>
-          </div>}
           <div className="gcard">
-          <div className={`gm${playing ? "" : ""}`}>
+          <div className="gm" onMouseLeave={() => { dismissed.current = false; }}>
+            {inline ? <div className="gallery-inline">
+              <ClipPlayer product={{ ...product, clip: activeClip, by: current.handle }} active={!peek.open} />
+            </div> : <>
             <img
               className="big"
               src={current.src}
@@ -112,14 +118,25 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
                 </button>
               </>
             ) : (
-              <span className="vcnt" hidden={!!product.clip || !product.vids.length}>
-                <PlayMark /> {product.vids.length} creator video{product.vids.length === 1 ? "" : "s"}
+              <span className="vcnt" hidden={!videos.length}>
+                <PlayMark /> {videos.length} creator video{videos.length === 1 ? "" : "s"}
               </span>
             )}
-            {playing && creator ? (
+            </>}
+            {playing && activeClip && !small ? (
+              <div className="gmv">
+                <ClipPlayer product={{ ...product, clip: activeClip, by: activeClip.by || product.by }} active={!peek.open} />
+                <button type="button" className="gmx" aria-label="Close video" onClick={() => {
+                  dismissed.current = true;
+                  setPlaying(false);
+                  setPinned(false);
+                  setMediaIndex(0);
+                }}>{"\u2715"}</button>
+              </div>
+            ) : playing && !activeClip && creator ? (
               <div className="gmv">
                 <img src={creator.img} alt={`Video by ${creator.h} showing ${product.name}`} />
-                <button type="button" className="gmx" aria-label="Close video" onClick={() => { setPlaying(false); setPinned(false); }}>
+                <button type="button" className="gmx" aria-label="Close video" onClick={() => { dismissed.current = true; setPlaying(false); setPinned(false); }}>
                   ✕
                 </button>
                 <div className="gmb">
@@ -251,19 +268,19 @@ export function ProductView({ product, arrival }: { product: Product; arrival: s
               </ul>
             </>
           ) : null}
-          {small && !product.clip && product.vids.length > 0 && <>
+          {small && videos.length > 0 && <>
             <h2>Creators who tried it</h2>
             <div className="rail creator-row">
-              {product.vids.map((id, index) => (
-                <button key={id} onClick={() => {
+              {videos.map((item, index) => (
+                <button key={index} onClick={() => {
                   setMediaIndex(index + 1);
                   setVideo(index);
                   setPlaying(true);
                   setPinned(true);
                   window.scrollTo(0, 0);
                 }}>
-                  <img src={CREATORS[id].img} alt="" />
-                  <span>@{CREATORS[id].h}<br />▶ {CREATORS[id].v}</span>
+                  <img src={item.src} alt="" />
+                  <span>@{item.handle}<br />▶ {uploads.length ? "Video" : CREATORS[product.vids[index]].v}</span>
                 </button>
               ))}
             </div>

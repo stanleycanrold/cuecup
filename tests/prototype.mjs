@@ -20,9 +20,17 @@ assert.equal((await fetch(base + img)).status, 200);
 const video = new FormData();
 video.set("product", id);
 video.set("file", new Blob([await readFile(process.argv[2])], { type: "video/mp4" }), "test.mp4");
-assert.equal((await post("/api/publish", video, shop)).status, 200);
+const demo = process.env.CUECUP_DEMO_UPLOADS === "1";
+assert.equal((await post("/api/publish", video)).status, demo ? 200 : 403);
+if (!demo) assert.equal((await post("/api/publish", video, shop)).status, 200);
 const clip = (await page()).match(/\/api\/media\/[a-f0-9-]+\.mp4/)[0];
 assert.equal((await fetch(base + clip, { headers: { Range: "bytes=0-31" } })).status, 206);
+if (demo) {
+  assert.equal((await post("/api/publish", video)).status, 200);
+  const updated = await page();
+  assert.ok(updated.includes(clip), "The earlier video remains available");
+  assert.ok(new Set(updated.match(/\/api\/media\/[a-f0-9-]+\.mp4/g)).size >= 2);
+}
 const order = total => post("/api/orders", JSON.stringify({ items: [{ i: id, n: 2 }], total }));
 assert.equal((await order(2500)).status, 409);
 const receipt = await (await order(2600)).json();

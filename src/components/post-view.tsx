@@ -24,7 +24,7 @@ function nameSlug(name: string | undefined) {
   return first.toLowerCase().replace(/[^a-z0-9]/g, "") || "you";
 }
 
-export function PostView({ initialLink = "" }: { initialLink?: string }) {
+export function PostView({ initialLink = "", demo }: { demo: boolean; initialLink?: string }) {
   const { user, products } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState(initialLink);
@@ -38,11 +38,11 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
   const [file, setFile] = useState<File>();
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
-  const ready = Boolean(product && videoName && file && key && !busy);
+  const ready = Boolean(product && videoName && file && (demo || key) && !busy);
 
   async function submit() {
     if (!file || !product || !ready) return;
-    if (product.clip && !window.confirm("Replace the current video for this product?")) return;
+    if (!demo && product.clip && !window.confirm("Replace the current video for this product?")) return;
     setBusy(true);
     setError("");
     const form = new FormData();
@@ -50,7 +50,7 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
     form.set("file", file);
     form.set("caption", caption);
     form.set("by", slug);
-    if (product.clip) form.set("replace", product.clip.url);
+    if (!demo && product.clip) form.set("replace", product.clip.url);
     try {
       await publish(form, key);
       setPosted(true);
@@ -246,8 +246,10 @@ export function PostView({ initialLink = "" }: { initialLink?: string }) {
             value={caption}
             onChange={(event) => setCaption(event.target.value)}
           />
+          {!demo && <>
           <label htmlFor="publish-code">Publishing code</label>
           <input id="publish-code" className="f" type="password" value={key} onChange={event => setKey(event.target.value)} />
+          </>}
           <button type="button" className={`upload${ready ? " ready" : ""}`} disabled={!ready} onClick={submit}>
             {busy ? "Uploading..." : "Upload Video"}
           </button>
