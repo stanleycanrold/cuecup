@@ -1,3 +1,5 @@
+import { currentUser } from "@/lib/accounts";
+import { approvedShop } from "@/lib/shops";
 import sharp from "sharp";
 import { authorized, readCatalog, saveProduct } from "@/lib/database";
 import { CATS } from "@/lib/catalog";
@@ -8,19 +10,22 @@ const fail = (error: string, status = 400) => Response.json({ error }, { status 
 let demoInFlight = 0;
 
 export async function POST(request: Request) {
+  const user = await currentUser();
+  const seller = approvedShop(user?.id);
   const authenticated = authorized(request);
   const demo = !authenticated && process.env.CUECUP_DEMO_UPLOADS === "1";
-  if (!authenticated && !demo) return fail("Check your publishing code.", 403);
+  if (!authenticated && !demo && !seller) return fail("Check your publishing code.", 403);
   const length = Number(request.headers.get("content-length"));
   if (!length || length > 65 * 1024 * 1024) return fail("Upload limit is 64 MB.", 413);
   const form = await request.formData().catch(() => null);
   if (!form) return fail("Invalid upload.");
-  if (!authenticated && !form.has("product")) return fail("Product publishing requires a code.", 403);
+  if (!authenticated && !seller && !form.has("product")) return fail("Product publishing requires a code.", 403);
   const field = (key: string) => String(form.get(key) || "").trim();
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) return fail("Select a file.");
   try {
     if (form.has("product")) {
+      if (!authenticated && !demo) return fail("Video publishing requires a code.", 403);
       const id = Number(field("product"));
       const catalog = readCatalog();
       const product = catalog[id];
@@ -49,7 +54,7 @@ export async function POST(request: Request) {
       }
       return Response.json({ id });
     }
-    const name = field("name"), shop = field("shop"), cat = field("cat");
+    const name = field("name"), shop = authenticated ? field("shop") : seller || "", cat = field("cat");
     const price = Number(field("price")), delivery = Number(field("delivery"));
     if (!name || !shop || name.length > 120 || shop.length > 60 || !CATS.slice(1).some(c => c === cat)
         || !Number.isInteger(price) || price < 1 || price > 10000000

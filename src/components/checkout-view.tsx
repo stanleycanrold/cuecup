@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
@@ -37,9 +37,6 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
   const store = useStore();
   const router = useRouter();
   const [phoneDigits, setPhoneDigits] = useState(() => nationalDigits(store.user?.phone || store.draft.phone || ""));
-  const [code, setCode] = useState("");
-  const [phase, setPhase] = useState<"phone" | "code" | "verified">("phone");
-  const [secondsLeft, setSecondsLeft] = useState(0);
   const [name, setName] = useState(store.user?.name || store.draft.name || "");
   const split = store.draft.addr.lastIndexOf(", ");
   const [area, setArea] = useState(split < 0 ? "" : store.draft.addr.slice(split + 2));
@@ -51,12 +48,6 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
   const [error, setError] = useState("");
   const [placing, setPlacing] = useState(false);
   const [receipt, setReceipt] = useState<Order | null>(null);
-
-  useEffect(() => {
-    if (phase !== "code" || secondsLeft <= 0) return;
-    const timer = window.setTimeout(() => setSecondsLeft((current) => current - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [phase, secondsLeft]);
 
   if (!store.ready) {
     return (
@@ -89,28 +80,9 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
   const fee = receipt ? Math.max(0, receipt.total - subtotal) : store.fee;
   const total = receipt ? receipt.total : store.total;
   const shownPhone = localLine(phoneDigits);
-  const welcome = (name || store.user?.name || "").trim().split(" ")[0];
   const mpesa = (receipt?.pay || store.pay) === "M-Pesa";
 
-  function sendCode() {
-    if (phoneDigits.length !== 9 || !/^[17]/.test(phoneDigits)) {
-      setError("Enter a Kenyan mobile number.");
-      return;
-    }
-    setError("");
-    setCode("");
-    setSecondsLeft(45);
-    setPhase("code");
-  }
-
-  function verify() {
-    if (code.length !== 6) {
-      setError("Enter the 6-digit code.");
-      return;
-    }
-    setError("");
-    setPhase("verified");
-  }
+  const validPhone = /^[17]\d{8}$/.test(phoneDigits);
 
   function saveAddress() {
     if (!name.trim() || !area.trim() || !street.trim()) {
@@ -135,7 +107,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
   }
 
   async function place() {
-    if (placing || phase !== "verified" || receipt) return;
+    if (placing || !validPhone || receipt) return;
     if (!name.trim() || !area.trim() || !street.trim()) {
       setError("Add your name, area and street.");
       return;
@@ -184,77 +156,20 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
       </div>
     </div>
   );
-  const canPlace = phase === "verified" && !(mobile && editing);
+  const canPlace = validPhone && !(mobile && editing);
   const itemCount = lines.reduce((count, item) => count + item.qty, 0);
   return (
     <div className="page ckflow">
       <div className="ckmain">
         <section className="ckcard">
           <h2><i className="ckno">1</i>{mobile ? "Deliver to" : "Your phone number"}</h2>
-          {(!mobile || phase !== "verified" || editing) && (
-            <div className="phone-entry">
-              {phase === "verified" ? (
-                <p className="verified">
-                  ✓ {shownPhone} verified{welcome ? ` · Welcome, ${welcome}` : ""}
-                </p>
-              ) : phase === "code" ? (
-                <>
-                  <p className="hint">Demo checkout for {shownPhone}. Enter any six digits. No SMS is sent.</p>
-                  <div className="phoneact">
-                    <input
-                      className="f codein"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      aria-label="Verification code"
-                      value={code.split("").join(" ")}
-                      onChange={(event) => {
-                        setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
-                        setError("");
-                      }}
-                    />
-                    <button type="button" className="sendcode" onClick={verify}>
-                      Verify
-                    </button>
-                    {secondsLeft > 0 ? (
-                      <span className="resend">Resend in 0:{secondsLeft.toString().padStart(2, "0")}</span>
-                    ) : (
-                      <button type="button" className="textlink" onClick={sendCode}>
-                        Resend code
-                      </button>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <label htmlFor="ck-phone">Mobile number</label>
-                  <div className="phoneact">
-                    <input
-                      className="f"
-                      id="ck-phone"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      placeholder="0712 345 678"
-                      value={phoneDigits.length >= 9 ? shownPhone : phoneDigits}
-                      onChange={(event) => {
-                        setPhoneDigits(nationalDigits(event.target.value));
-                        setError("");
-                      }}
-                    />
-                    <button type="button" className="sendcode" onClick={sendCode}>
-                      Continue
-                    </button>
-                  </div>
-                </>
-              )}
-              {mobile && !receipt && phase !== "phone" && (
-                <button type="button" className="textlink" onClick={() => {
-                  setPhase("phone");
-                  setCode("");
-                  setError("");
-                }}>Change number</button>
-              )}
-            </div>
-          )}
+          <div className="phone-entry">
+            <label htmlFor="ck-phone">Mobile number</label>
+            <input className="f" id="ck-phone" inputMode="tel" autoComplete="tel"
+              disabled={!!receipt} placeholder="0712 345 678"
+              value={phoneDigits.length >= 9 ? shownPhone : phoneDigits}
+              onChange={event => { setPhoneDigits(nationalDigits(event.target.value)); setError(""); }} />
+          </div>
           {mobile && !editing && (
             <>
               <div className="address-preview">
@@ -363,7 +278,7 @@ function CheckoutForm({ mobile }: { mobile: boolean }) {
               </button>
             ) : (
               <button type="button" className="btn wait" disabled>
-                {phase === "verified" ? "Save your address first" : "Verify your phone first"}
+                {validPhone ? "Save your address first" : "Enter a valid phone number"}
               </button>
             )}
           </div>

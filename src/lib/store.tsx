@@ -55,7 +55,8 @@ type Store = {
   draft: CheckoutDraft;
   setDraft: (patch: Partial<CheckoutDraft>) => void;
   user: Shopper | null;
-  signIn: (user: Shopper) => void;
+  orders: Order[];
+  selectOrder: (id: string) => void;
   signOut: () => void;
   order: Order | null;
   placeOrder: (draft?: CheckoutDraft) => Promise<Order | null>;
@@ -88,17 +89,33 @@ function serverSnapshot() {
   return "";
 }
 
-export function StoreProvider({ children, products }: { children: ReactNode; products: Product[] }) {
+export function StoreProvider({ children, products, user }: { children: ReactNode; products: Product[]; user: Shopper | null }) {
   const cartRaw = useSyncExternalStore(subscribePersist, () => readPersist("cc-cart"), serverSnapshot);
-  const userRaw = useSyncExternalStore(subscribePersist, () => readPersist("cc-user"), serverSnapshot);
-  const orderRaw = useSyncExternalStore(subscribePersist, () => readPersist("cc-order"), serverSnapshot);
+  const [accountOrders, setAccountOrders] = useState<Order[]>([]);
+  const [selected, selectOrder] = useState("");
+  const orderRaw = useSyncExternalStore(subscribePersist, () => readPersist("cc-guest-orders"), serverSnapshot);
   const ready = useSyncExternalStore(subscribePersist, () => true, () => false);
   const cart = useMemo(() => Object.fromEntries(
     Object.entries(parsePersist<Cart>(cartRaw, {})).filter(([id, qty]) =>
       products[Number(id)] && Number.isInteger(qty) && qty > 0 && qty <= 5)
   ), [cartRaw, products]);
-  const user = parsePersist<Shopper | null>(userRaw, null);
-  const order = useMemo(() => parsePersist<Order | null>(orderRaw, null), [orderRaw]);
+  const orders = useMemo(() => user ? accountOrders : parsePersist<Order[]>(orderRaw, []), [user, accountOrders, orderRaw]);
+  const order = orders.find(item => item.id === selected) || orders[0] || null;
+  const updateOrders = useCallback((next: Order[]) => {
+    if (user) setAccountOrders(next);
+    else writePersist("cc-guest-orders", JSON.stringify(next));
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    fetch("/api/orders?mine", { cache: "no-store", signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(items => {
+        if (Array.isArray(items)) setAccountOrders(current => [...current, ...items.filter(item => !current.some(o => o.id === item.id))]);
+      }).catch(() => {});
+    return () => controller.abort();
+  }, [user]);
   const [query, setQuery] = useState("");
   const [pay, setPay] = useState<"M-Pesa" | "Cash">("M-Pesa");
   const [draft, setDraftState] = useState<CheckoutDraft>(EMPTY_DRAFT);
@@ -151,19 +168,17 @@ export function StoreProvider({ children, products }: { children: ReactNode; pro
     setDraftState((current) => ({ ...current, ...patch }));
   }, []);
 
-  const signIn = useCallback((next: Shopper) => {
-    writePersist("cc-user", JSON.stringify(next));
-    setDraftState((current) => ({
-      ...current,
-      name: current.name || next.name,
-      phone: current.phone || next.phone,
-    }));
-  }, []);
-
-  const signOut = useCallback(() => {
-    writePersist("cc-user", null);
-    setDraftState(EMPTY_DRAFT);
-  }, []);
+  const signOut = useCallback(async () => {
+    try {
+      const res = await fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) });
+      if (!res.ok) throw Error();
+      writePersist("cc-user", null);
+      writePersist("cc-cart", null);
+      window.location.replace("/");
+    } catch {
+      showToast("Could not sign out. Please retry.");
+    }
+  }, [showToast]);
 
   const count = useMemo(() => Object.values(cart).reduce((sum, qty) => sum + qty, 0), [cart]);
   const subtotal = useMemo(
@@ -182,7 +197,7 @@ export function StoreProvider({ children, products }: { children: ReactNode; pro
     const details = override ?? draft;
     const phone = pay === "M-Pesa" ? details.mp || details.phone : details.phone;
     const items = Object.keys(cart).map((id) => ({ i: Number(id), n: cart[id] }));
-    const response = await fetch("/api/orders", { method: "POST", body: JSON.stringify({ items, total }) });
+    const response = await fetch("/api/orders", { method: "POST", body: JSON.stringify({ items, total, shipping: { name: details.name, addr: details.addr, note: details.note, phone: details.phone, pay } }) });
     if (!response.ok) throw Error("Cannot place order");
     const { id, token, stage } = await response.json();
     const next: Order = {
@@ -195,10 +210,11 @@ export function StoreProvider({ children, products }: { children: ReactNode; pro
       time: orderTime(),
       arrival: arrivalWindow(),
     };
-    writePersist("cc-order", JSON.stringify(next));
+    updateOrders([next, ...orders]);
+    selectOrder(id);
     persistCart({});
     return next;
-  }, [cart, count, draft, pay, persistCart, total]);
+  }, [cart, count, draft, pay, persistCart, total, orders, updateOrders]);
 
   const syncOrder = useCallback(async (paying = false) => {
     if (!order?.token || order.paid || (paying && order.stage !== 3)) return;
@@ -211,13 +227,18 @@ export function StoreProvider({ children, products }: { children: ReactNode; pro
       });
       if (!response.ok) throw Error();
       const { stage } = await response.json();
-      if (stage > (order.stage ?? 0) && readPersist("cc-order") === orderRaw) {
-        writePersist("cc-order", JSON.stringify({ ...order, stage, paid: stage === 4 }));
+      if (stage > (order.stage ?? 0)) {
+        const merge = (rows: Order[]) => rows.map(item => item.id === order.id && stage > (item.stage ?? 0)
+          ? { ...item, stage, paid: stage === 4 } : item);
+        if (user) setAccountOrders(merge);
+        else updateOrders(merge(parsePersist<Order[]>(readPersist("cc-guest-orders"), [])));
+        if (readPersist("cc-order-alerts") !== "false") showToast("Order " + order.id + " updated");
+
       }
     } catch {
       if (paying) showToast("Could not record payment. Please retry.");
     }
-  }, [order, orderRaw, showToast]);
+  }, [order, user, updateOrders, showToast]);
 
   useEffect(() => {
     if (!order?.token || order.paid) return;
@@ -244,7 +265,8 @@ export function StoreProvider({ children, products }: { children: ReactNode; pro
     draft,
     setDraft,
     user,
-    signIn,
+    orders,
+    selectOrder,
     signOut,
     order,
     placeOrder,

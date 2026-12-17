@@ -31,7 +31,7 @@ if (demo) {
   assert.ok(updated.includes(clip), "The earlier video remains available");
   assert.ok(new Set(updated.match(/\/api\/media\/[a-f0-9-]+\.mp4/g)).size >= 2);
 }
-const order = total => post("/api/orders", JSON.stringify({ items: [{ i: id, n: 2 }], total }));
+const order = total => post("/api/orders", JSON.stringify({ items: [{ i: id, n: 2 }], total, shipping: { name: "Test", phone: "0712345678", addr: "Test Lane, Nairobi", pay: "Cash" } }));
 assert.equal((await order(2500)).status, 409);
 const receipt = await (await order(2600)).json();
 shop["x-publish-key"] = process.env.CUECUP_ORDERS_KEY;

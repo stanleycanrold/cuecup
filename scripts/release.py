@@ -61,9 +61,11 @@ name=cuecup-test-$$
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -f {sample}' EXIT
 docker compose run -d --no-deps --name "$name" -e CUECUP_DATA=/tmp/test-data -e CUECUP_MEDIA=local -e PORT=3917 web
 docker cp tests/prototype.mjs "$name":/app/test.mjs
+docker cp tests/accounts.mjs "$name":/app/accounts.mjs
 docker cp {sample} "$name":/tmp/sample.mp4
 docker exec "$name" node -e 'const t=setInterval(async()=>{{try{{if((await fetch("http://127.0.0.1:3917/")).ok)process.exit(0)}}catch{{}}}},500);setTimeout(()=>process.exit(1),30000)'
-docker exec "$name" node test.mjs /tmp/sample.mp4""")
+docker exec "$name" node test.mjs /tmp/sample.mp4
+docker exec "$name" node accounts.mjs""")
         if args.check:
             return
         run(f"""umask 077

@@ -1,3 +1,4 @@
+import { currentUser } from "@/lib/accounts";
 import { readCatalog } from "@/lib/database";
 import { connection } from "next/server";
 import type { Metadata } from "next";
@@ -42,5 +43,5 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
 async function Catalog({ children }: { children: React.ReactNode }) {
   await connection();
-  return <StoreProvider products={readCatalog()}>{children}</StoreProvider>;
+  return <StoreProvider user={await currentUser()} products={readCatalog()}>{children}</StoreProvider>;
 }

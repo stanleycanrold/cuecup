@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { usePreference } from "@/lib/preferences";
 import { stages } from "@/lib/orders";
@@ -35,13 +34,11 @@ function Toggle({ title, note, checked, change }: {
 
 export function ProfileView() {
   const { products: PRODUCTS } = useStore();
-  const { user, signOut, draft, setDraft, order, showToast } = useStore();
-  const router = useRouter();
+  const { user, signOut, draft, setDraft, orders, showToast } = useStore();
   const mobile = useMobileLayout();
   const [sw, language] = usePreference("cc-profile-sw");
   const [previews, setPreviews] = usePreference("cc-mobile-previews");
   const [alerts, setAlerts] = usePreference("cc-order-alerts", true);
-  const [received] = usePreference("cc-sample-received");
   const [copied, setCopied] = useState(false);
   const t = (en: string, kis: string) => sw ? kis : en;
 
@@ -49,15 +46,12 @@ export function ProfileView() {
   const name = user?.name.trim() || t("Guest", "Mgeni");
   const initials = name.split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
   const profileLink = "cuecup.co/" + name.split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
-  const latest = user ? order : null;
-  const product = PRODUCTS[latest?.items[0]?.i ?? (received ? 2 : 0)];
-  const pending = latest?.pay === "M-Pesa" && !latest.paid;
-  const status = latest?.stage != null ? stages[latest.stage] : latest
-    ? pending ? t("Waiting for payment", "Inasubiri malipo") : t("Order placed", "Agizo limepokelewa")
-    : received ? t("Being packed", "Inafungashwa") : t("Arriving today, 2–5 pm", "Inafika leo, saa 8–11 alasiri");
+  const latest = orders.find(item => !item.paid);
+  const product = latest && PRODUCTS[latest.items[0]?.i];
+  const status = stages[latest?.stage ?? 0];
   const address = draft.addr;
   const separator = address.lastIndexOf(", ");
-  const past = received ? 3 : 2;
+  const past = orders.filter(item => item.paid).length;
 
   return (
     <main className="profile" lang={sw ? "sw" : "en"}>
@@ -72,19 +66,18 @@ export function ProfileView() {
         </div>
       </div>
 
-      <Link href="/orders" className="profile-track">
+      {product && <Link href="/orders" className="profile-track">
         <img src={product.img} alt="" />
         <span>
           <b>{status}</b>
-          <small>{latest ? product.name : received ? t("Rose face serum", "Seramu ya uso") :
-            t("Wireless headphones · rider on the way", "Hedifoni · msafirishaji yuko njiani")}</small>
+          <small>{product.name}</small>
         </span>
         <u>{t("Track", "Fuatilia")}</u>
-      </Link>
+      </Link>}
 
       <div className="profile-group">
         <Row href="/orders" title={t("Your orders", "Maagizo yako")}
-          note={t(`${latest ? 2 : 1} active · ${past} delivered`, `${latest ? 2 : 1} yanaendelea · ${past} yamefika`)} />
+          note={t(`${orders.length - past} active · ${past} delivered`, `${orders.length - past} yanaendelea · ${past} yamefika`)} />
         <Row title={t("Earnings and links", "Mapato na viungo")} note={t("View earnings and your profile link", "Angalia mapato na kiungo chako")}>
           {user ? <>
             <p>{t("Earnings appear after a buyer confirms delivery.", "Mapato huonekana mnunuzi akithibitisha kupokea bidhaa.")}</p>
@@ -138,7 +131,7 @@ export function ProfileView() {
           </div>
         </div>
       </div>
-      {user ? <button className="profile-exit" onClick={() => { signOut(); router.replace("/"); }}>{t("Sign out", "Ondoka")}</button>
+      {user ? <button className="profile-exit" onClick={() => { signOut(); }}>{t("Sign out", "Ondoka")}</button>
         : <Link className="profile-exit" href="/signin">{t("Sign in", "Ingia")}</Link>}
     </main>
   );
