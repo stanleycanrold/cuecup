@@ -2,6 +2,12 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import { PRODUCTS, type Product } from "./catalog";
 
+/**
+ * File-backed catalog for the single Node process behind Cloudflare Tunnel.
+ * An absent catalog starts from built-in data. Once saved, the JSON file on
+ * the persistent volume is authoritative. This module must not be bundled
+ * into an asset-only Worker, because reads and writes require Node's file system.
+ */
 export const dataDir = process.env.CUECUP_DATA || ".cuecup";
 const file = join(dataDir, "catalog.json");
 
@@ -22,7 +28,8 @@ export function readCatalog(): Product[] {
   return products;
 }
 
-// One Node process in Compose. Keep read/modify/rename synchronous.
+// One Node process in Compose. Keep read/modify/rename synchronous: atomic
+// replacement prevents partial reads, but is not a cross-process write lock.
 export function saveProduct(change: (products: Product[]) => Product) {
   mkdirSync(dataDir, { recursive: true });
   const products = storedCatalog();

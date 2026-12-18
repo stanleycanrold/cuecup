@@ -23,9 +23,9 @@ Use Node 22, run `npm ci`, then `npm run dev`. Add the application settings from
 
 ## Video demos
 
-Set \`CUECUP_DEMO_UPLOADS=1\` on the server and recreate the web container to allow visitors to publish videos without a code. Turn it off after the demo by setting it to \`0\` and recreating the web container. This mode allows up to ten demo clips across the catalog. The newest upload becomes the featured clip and earlier clips remain in the gallery. Anyone who can access the demo can use this quota and incur storage and encoding charges. Product publishing and order management still require their separate codes.
+Set `CUECUP_DEMO_UPLOADS=1` on the server and recreate the web container to allow visitors to publish videos without a code. Turn it off after the demo by setting it to `0` and recreating the web container. This mode allows up to ten demo clips across the catalog. The newest upload becomes the featured clip and earlier clips remain in the gallery. Anyone who can access the demo can use this quota and incur storage and encoding charges. Product publishing and order management still require their separate codes.
 
-Set \`BUNNY_STREAM_HOST\` to the Stream delivery hostname without a URL scheme to use CueCup's inline player. Leave \`BUNNY_CDN_URL\` empty if photos should be served through CueCup from Bunny Storage.
+Set `BUNNY_STREAM_HOST` to the Stream delivery hostname without a URL scheme to use CueCup's inline player. Leave `BUNNY_CDN_URL` empty if photos should be served through CueCup from Bunny Storage.
 
 ## Try the workflow
 
@@ -37,6 +37,22 @@ Set \`BUNNY_STREAM_HOST\` to the Stream delivery hostname without a URL scheme t
 ## Prototype limits
 
 Use a trusted test group. Publishing codes apply across shops, and the order management code covers the whole queue. Orders use a single status across all shops. The server stores delivery contacts, order details, applications, account password hashes and session records. Guests keep order tokens on this browser. Signed-in users can see history on other devices. Approved sellers manage their own single-shop orders. The administrator coordinates mixed-shop orders. The file store has no multi-instance locking or account recovery. Restrict public access before accepting real orders.
+
+## Architecture and Cloudflare release paths
+
+The checked-in release path runs **one Next.js Node server** in Docker. The Cloudflare Tunnel proxies the configured public hostname to `http://web:3000`; the `cloudflared` container waits for the Node health check. The published host port is loopback-only for local smoke checks. Cloudflare does not execute the app's route handlers in this mode.
+
+- The browser requests pages and `/api/*` from the same app. `src/app/api/orders/route.ts` handles prototype order creation, history, and status changes. It calculates totals from the catalog, not browser-supplied prices. Guests use a per-order token; account history is session-scoped; seller views and updates are limited to the seller's shop, with mixed-shop orders reserved for the operator. Choosing M-Pesa records a preference, not a charge, and a buyer marking an order paid is not provider settlement.
+- `src/lib/database.ts` manages the file-backed product catalog and resolves old Bunny embed links at read time without rewriting saved links. `src/lib/accounts.ts` persists account/session records; orders persist on the same configured data directory. Docker mounts `cuecup-data` at `/app/data`. A temp-file rename helps avoid partial writes but does not provide a multi-process locking solution. Maintain one writer.
+- **Current main:** `next.config.ts` sets `output: "standalone"`. The top-level `wrangler.toml` and `wrangler.jsonc` specify observability, not a Worker entrypoint, assets target, or a complete deployment configuration. Do not point Cloudflare Workers Builds at `main` and expect Node route handlers to become a working Worker.
+- **Historical static preview:** [PR #1](https://github.com/stanleycanrold/cuecup/pull/1) used `CUECUP_STATIC_PREVIEW=1` on its static-compatible revision to export `out/` and `wrangler.preview.jsonc` to serve it. That flag does not switch current main to export. The preview is not a production fallback: no authenticated API, uploads, persisted orders, payment, SMS, or dispatch. If maintaining that demo, start from the known compatible revision in a separate checkout, build the export, and preview locally with `npx wrangler dev --config wrangler.preview.jsonc`. Confirm the export is fresh and points only to the demo before publishing it; never map that config to the production hostname.
+
+## Verification and rollback
+
+- Local development: `npm ci`, `npm run dev`, `npm run lint`, `npm run build`. Use a separate `CUECUP_DATA` path and synthetic records for prototype or account smoke tests.
+- No standalone Cloudflare Worker deploy workflow is defined by these files. For the checked-in Node release procedure, use the tested main revision and the Windows release instructions below. `--check` still fetches/builds on the authorized host and runs disposable smoke containers; it does not replace the live web container. A full release re-tags the prior image as a rollback candidate, backs up the data volume, and checks the configured public routes. On failure the script restores the prior image and recreates the web container without rebuilding.
+- Verify the live origin, storefront page, and intended Node routes after release. A public page returning HTTP 200 is not proof of checkout settlement. Keep logs, credentials and customer backups out of issues or PRs. Do not delete or replace the data volume as part of an image rollback.
+- If the Tunnel cannot reach the app, start with `docker compose ps` and the `web` and `cloudflared` logs. Check that `web` is healthy and the tunnel targets `http://web:3000`; the loopback port and the container-network hostname serve different paths.
 
 ## Release from Windows
 
