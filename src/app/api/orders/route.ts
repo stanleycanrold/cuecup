@@ -4,6 +4,12 @@ import { readCatalog } from "@/lib/database";
 import { deliveryFee } from "@/lib/catalog";
 import { stages, type Ticket } from "@/lib/orders";
 
+/**
+ * Node route for prototype orders. Requests use either the session/management
+ * scope or a per-order guest token. Records contain private delivery details;
+ * list responses must stay scoped and non-cacheable. Payment state here is a
+ * workflow marker, not a provider charge or settlement confirmation.
+ */
 type RecordRow = Ticket & { token: string; shop?: string; owner?: string; items?: { i: number; n: number }[]; credits?: { creator: string; amount: number; id: number }[] };
 
 async function sellerAccess(request: Request) {
@@ -96,6 +102,8 @@ export async function PATCH(request: Request) {
   const rows = load();
   const row = rows.find(item => item.id === body?.id);
   if (!row) return reject(404);
+  // The final transition is a buyer acknowledgment. Seller/operator access
+  // advances fulfillment but must not substitute for the buyer's order token.
   const paying = row.stage === stages.length - 2;
   if (paying ? request.headers.get("x-order-token") !== row.token : !(access.all || (access.shop && access.shop === row.shop))) return reject(403);
   if (body.stage !== row.stage + 1 || body.stage >= stages.length) return reject(409);
